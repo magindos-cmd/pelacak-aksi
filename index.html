@@ -1,0 +1,2637 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7c5cff" id="meta-theme-color">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sprint 12">
+  <meta name="description" content="Pelacak Aksi, Shield WOOP, Boss Mingguan, Stand-Up, Tier Kas 1-4, dan Pembukuan Modal vs Hasil Bersih.">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <title>Sprint 12 — Pelacak Aksi, Shield WOOP & Kas</title>
+  <style>
+    :root {
+      /* 60:30:10 Dark Purple Minimalist */
+      --bg: #0f1117;
+      --bg-elev: #151822;
+      --surface: #1b1f2d;
+      --surface-2: #24293b;
+      --border: #2e344b;
+      --text: #eef0f7;
+      --text-muted: #98a1ba;
+      --accent: #7c5cff;
+      --accent-soft: rgba(124, 92, 255, 0.16);
+      --accent-text: #c4b5fd;
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.16);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --info: #38bdf8;
+      --info-soft: rgba(56, 189, 248, 0.15);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --nav-h: 66px;
+    }
+    html[data-theme="light"] {
+      --bg: #f4f5fa;
+      --bg-elev: #eceef7;
+      --surface: #ffffff;
+      --surface-2: #f1f3fa;
+      --border: #dde2f0;
+      --text: #181c2b;
+      --text-muted: #5d6682;
+      --accent: #6246ea;
+      --accent-soft: rgba(98, 70, 234, 0.11);
+      --accent-text: #4c2fd6;
+      --ok: #15803d;
+      --ok-soft: rgba(21, 128, 61, 0.12);
+      --warn: #b45309;
+      --warn-soft: rgba(217, 119, 6, 0.13);
+      --danger: #b91c1c;
+      --danger-soft: rgba(220, 38, 38, 0.11);
+      --info: #0369a1;
+      --info-soft: rgba(2, 132, 199, 0.11);
+      --shadow: 0 6px 20px rgba(24, 28, 43, 0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px; line-height: 1.45;
+      min-height: 100%;
+    }
+    button, input, select, textarea {
+      font: inherit; color: inherit;
+    }
+    button { cursor: pointer; border: none; background: none; }
+    input, select, textarea {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 70px; }
+    label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; }
+
+    /* App Shell */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      backdrop-filter: blur(8px);
+    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: #1a162e; border: 1px solid var(--accent);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .brand-title { font-weight: 800; font-size: 15px; line-height: 1.15; white-space: nowrap; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: var(--warn); }
+    .status-dot.ok { background: var(--ok); }
+    .status-dot.err { background: var(--danger); }
+
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn, .pill-btn {
+      min-height: 36px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text);
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 0 10px; font-size: 12px; font-weight: 700;
+      transition: transform 0.08s, border-color 0.15s, background 0.15s;
+    }
+    .icon-btn { width: 36px; padding: 0; }
+    .icon-btn:active, .pill-btn:active { transform: scale(0.96); }
+    .pill-btn.woop { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+    .pill-btn.install { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .pill-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .pill-btn.danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+    .pill-btn.warn { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+    .pill-btn.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .pill-btn.sm { min-height: 30px; padding: 0 9px; font-size: 11px; border-radius: 8px; }
+    .pill-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    /* Main Container */
+    .container {
+      max-width: 960px; margin: 0 auto;
+      padding: 14px 14px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom));
+    }
+
+    /* Navigation */
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      background: var(--bg-elev);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(6, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      height: auto;
+    }
+    .nav-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 5px 2px; border-radius: 10px;
+      font-size: 10.5px; font-weight: 600; color: var(--text-muted);
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn svg { width: 19px; height: 19px; }
+    .nav-btn.active { color: var(--accent-text); background: var(--accent-soft); }
+
+    @media (min-width: 768px) {
+      .container { padding: 18px 20px 44px; }
+      .nav {
+        position: sticky; top: 57px; bottom: auto;
+        max-width: 960px; margin: 12px auto 0;
+        border: 1px solid var(--border); border-radius: 12px;
+        padding: 5px; gap: 4px;
+      }
+      .nav-btn { flex-direction: row; gap: 6px; padding: 8px 10px; font-size: 12.5px; }
+    }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+    .card-sub { font-size: 12px; color: var(--text-muted); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .form-group { margin-bottom: 10px; }
+
+    .kpi {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .kpi-val { font-size: 17px; font-weight: 800; margin-top: 2px; word-break: break-word; }
+    .kpi-note { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .ok-txt { color: var(--ok); }
+    .warn-txt { color: var(--warn); }
+    .danger-txt { color: var(--danger); }
+    .accent-txt { color: var(--accent-text); }
+    .info-txt { color: var(--info); }
+
+    /* Badges & Bars */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 700;
+      background: var(--surface-2); color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(34,197,94,.35); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(245,158,11,.35); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(239,68,68,.35); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent-text); border-color: rgba(124,92,255,.38); }
+    .badge.info { background: var(--info-soft); color: var(--info); border-color: rgba(56,189,248,.35); }
+
+    .bar-track {
+      width: 100%; height: 9px; border-radius: 999px;
+      background: var(--surface-2); overflow: hidden; border: 1px solid var(--border);
+    }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.25s; }
+    .bar-fill.ok { background: var(--ok); }
+    .bar-fill.warn { background: var(--warn); }
+    .bar-fill.danger { background: var(--danger); }
+
+    /* Alert banners */
+    .banner {
+      border-radius: 12px; padding: 11px 12px; margin-bottom: 10px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .banner.warn { background: var(--warn-soft); border-color: rgba(245,158,11,.45); }
+    .banner.danger { background: var(--danger-soft); border-color: rgba(239,68,68,.45); }
+    .banner.ok { background: var(--ok-soft); border-color: rgba(34,197,94,.45); }
+    .banner.info { background: var(--info-soft); border-color: rgba(56,189,248,.4); }
+    .banner-body { flex: 1; min-width: 180px; }
+    .banner-title { font-weight: 800; font-size: 13px; margin-bottom: 2px; }
+    .banner-desc { font-size: 12px; color: var(--text); opacity: 0.92; }
+
+    /* Date Bar */
+    .date-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 9px 11px; margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .date-center { text-align: center; flex: 1; min-width: 160px; }
+    .date-main { font-weight: 800; font-size: 14.5px; }
+    .date-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+    /* Action Item */
+    .action-item {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+    .action-item.st-full { border-color: rgba(34,197,94,.5); background: linear-gradient(90deg, var(--ok-soft), var(--surface-2) 65%); }
+    .action-item.st-shield { border-color: rgba(245,158,11,.55); background: linear-gradient(90deg, var(--warn-soft), var(--surface-2) 65%); }
+    .action-item.st-miss { border-color: rgba(239,68,68,.55); background: linear-gradient(90deg, var(--danger-soft), var(--surface-2) 65%); }
+    .action-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .action-title { font-weight: 700; font-size: 13.5px; margin-top: 4px; }
+    .action-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .action-2min { font-size: 11.5px; color: var(--accent-text); margin-top: 2px; }
+    .action-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 9px; }
+    .st-btn {
+      min-height: 36px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-muted);
+      font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .st-btn.active-full { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .st-btn.active-shield { background: var(--warn); color: #111; border-color: var(--warn); }
+    .st-btn.active-miss { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .action-crud { display: flex; gap: 4px; flex-shrink: 0; }
+    .mini-icon {
+      width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-muted);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
+    }
+
+    /* Check row (weekly checks) */
+    .check-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 9px 10px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      margin-bottom: 7px; cursor: pointer;
+    }
+    .check-row.done { border-color: rgba(34,197,94,.45); background: var(--ok-soft); }
+    .check-box {
+      width: 21px; height: 21px; border-radius: 6px; border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      margin-top: 1px; font-size: 13px; font-weight: 900; color: #fff;
+    }
+    .check-row.done .check-box { background: var(--ok); border-color: var(--ok); }
+
+    /* Grid Table */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 7px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { background: var(--surface-2); color: var(--text-muted); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .g-cell {
+      width: 34px; height: 34px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; color: var(--text-muted);
+    }
+    .g-cell.full { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .g-cell.shield { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+    .g-cell.miss { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+
+    /* Timer */
+    .timer-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; text-align: center;
+    }
+    .timer-val { font-size: 36px; font-weight: 900; letter-spacing: 1px; font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
+    .timer-presets { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 10px; }
+
+    /* Report Pre */
+    .report-pre {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+      max-height: 440px; overflow-y: auto;
+    }
+
+    /* Accordion / details */
+    details.acc {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+    }
+    details.acc summary { cursor: pointer; font-weight: 700; font-size: 13px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details.acc summary::-webkit-details-marker { display: none; }
+    details.acc[open] summary { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(5, 7, 12, 0.72);
+      display: flex; align-items: flex-end; justify-content: center;
+      padding: 12px;
+    }
+    @media (min-width: 640px) { .modal-backdrop { align-items: center; } }
+    .modal {
+      width: 100%; max-width: 540px; max-height: 88vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; box-shadow: var(--shadow);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .modal-title { font-size: 16px; font-weight: 800; }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom));
+      z-index: 95; background: #1e1b2e; color: #f8fafc;
+      border: 1px solid var(--accent); border-radius: 10px;
+      padding: 9px 14px; font-size: 12.5px; font-weight: 700;
+      box-shadow: var(--shadow); max-width: 92vw; text-align: center;
+    }
+    @media (min-width: 768px) { .toast { bottom: 22px; } }
+
+    /* List items */
+    .list-item {
+      border: 1px solid var(--border); background: var(--surface-2);
+      border-radius: 10px; padding: 10px 11px; margin-bottom: 8px;
+    }
+    .row-between { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .muted { color: var(--text-muted); }
+    .small { font-size: 11.5px; }
+    .mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; }
+    .mb-2 { margin-bottom: 8px; }
+    .woop-grid { display: grid; gap: 8px; }
+    .woop-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 9px; padding: 9px 11px; font-size: 12px;
+    }
+    .woop-box strong { display: block; margin-bottom: 3px; font-size: 12.5px; color: var(--accent-text); }
+    .svg-chart { width: 100%; height: auto; display: block; }
+  </style>
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L20 5.5V12.2C20 16.8 16.5 20.6 12 22C7.5 20.6 4 16.8 4 12.2V5.5L12 2Z" stroke="#7c5cff" stroke-width="2.2" fill="#201a3e"/>
+          <path d="M8.5 12.2L11 14.8L15.8 9.6" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Sprint 12</div>
+        <div class="brand-sub"><span class="status-dot" id="pwa-dot"></span><span id="pwa-status-text">Memeriksa...</span></div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="pill-btn install hidden" id="btn-install" data-action="install-pwa" title="Pasang ke layar utama">Pasang</button>
+      <button class="icon-btn" id="btn-undo" data-action="open-undo" title="Undo (riwayat 5 perubahan)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+      </button>
+      <button class="pill-btn woop" data-action="open-woop">WOOP</button>
+      <button class="icon-btn" id="btn-theme" data-action="toggle-theme" title="Ganti tema Gelap/Terang" aria-label="Ganti tema">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- NAV -->
+  <nav class="nav" id="main-nav" aria-label="Menu utama">
+    <button class="nav-btn active" data-tab="today">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Hari Ini</span>
+    </button>
+    <button class="nav-btn" data-tab="grid">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Grid</span>
+    </button>
+    <button class="nav-btn" data-tab="standup">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      <span>Stand-Up</span>
+    </button>
+    <button class="nav-btn" data-tab="kas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+      <span>Kas</span>
+    </button>
+    <button class="nav-btn" data-tab="modal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      <span>Modal</span>
+    </button>
+    <button class="nav-btn" data-tab="report">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+      <span>Laporan</span>
+    </button>
+  </nav>
+
+  <!-- APP VIEW -->
+  <main class="container" id="app-view"></main>
+
+  <!-- MODAL ROOT -->
+  <div id="modal-root"></div>
+
+  <!-- TOAST -->
+  <div id="toast-root" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- HIDDEN FILE INPUT FOR IMPORT -->
+  <input type="file" id="import-json-input" accept=".json,application/json" class="hidden">
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'atomic_habits_sprint12_v1';
+  const UNDO_KEY = 'atomic_habits_sprint12_undo_v1';
+  const MAX_UNDO = 5;
+  const TARGET_1 = 1000000;
+  const TARGET_2 = 5000000;
+  const SPRINT_FULL_START = '2027-01-04'; // Senin Minggu 1 penuh
+  const SPRINT_DATE_START = '2027-01-01'; // Tanggal 1 Jan 2027 (Transisi)
+
+  const DAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  const DAY_FULL = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+  const WOOP_REASONS = ['Hujan deras', 'Sepi >15 mnt', 'Pulang 01.00', 'Badan drop', 'Buntu 5 mnt'];
+  const ACTION_CATS = ['Agama / Batin', 'Kesehatan', 'Stand-Up', 'Ojol & Kas', 'Lainnya'];
+
+  const BOSS_PRESETS_JAN2027 = [
+    {
+      label: 'Minggu 1 (4–10 Jan)',
+      weekKey: '2027-01-04',
+      title: 'Buka Mesin & Kunci Rem',
+      criteria: '5 premis jalanan + 0 bolong 2× + rata² Pribadi ≤ Rp 35rb/hr + modal Rp 300rb utuh',
+      hpMax: 4
+    },
+    {
+      label: 'Minggu 2 (11–17 Jan)',
+      weekKey: '2027-01-11',
+      title: 'Draf Pertama & Cek PayLater',
+      criteria: '2 draf deadpan + 1 rekaman audio Jumat + cicil PayLater / kejar Rp 0 bersih',
+      hpMax: 4
+    },
+    {
+      label: 'Minggu 3 (18–24 Jan)',
+      weekKey: '2027-01-18',
+      title: 'Uji Panggung & Arus Kas',
+      criteria: '1× uji open mic (rekam audio [OM]) + 6/6 setor tanpa utang pagi + patuh Tier 1–4',
+      hpMax: 4
+    },
+    {
+      label: 'Minggu 4 (25–31 Jan)',
+      weekKey: '2027-01-25',
+      title: 'Evaluasi & Set 3 Menit',
+      criteria: 'Bedah rekaman H+1 + 1 set 3 menit clean + skor ≥85% (Shield ≤8) + rekap 1 bulan',
+      hpMax: 4
+    }
+  ];
+
+  // Runtime UI state
+  let currentTab = 'today';
+  let selectedDate = getTodayStr();
+  let gridWeekStart = getMonday(selectedDate);
+  let editingCashId = null;
+  let editingActionId = null;
+  let editingStandupId = null;
+  let standupFilter = 'all';
+  let standupSearch = '';
+  let reportPeriod = getTodayStr() < SPRINT_DATE_START ? 'all' : '7d';
+  let deferredInstallPrompt = null;
+
+  // Stand-Up timer state (Date.now()-based so screen dim doesn't drift)
+  let timerEndMs = 0;
+  let timerRemainingSec = 2700; // 45 mnt default
+  let timerRunning = false;
+  let timerLabel = 'Nulis 45 mnt';
+  let timerInterval = null;
+
+  // Toast timer
+  let toastTimeout = null;
+
+  // ====== HELPERS ======
+  function $(sel, root = document) { return root.querySelector(sel); }
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function uid(prefix = 'id') {
+    return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  }
+  function num(v) {
+    const n = Number(String(v ?? '').replace(/[^\d.-]/g, ''));
+    return Number.isFinite(n) ? Math.round(n) : 0;
+  }
+  function posNum(v) { return Math.max(0, num(v)); }
+  function rp(val, showPlus = false) {
+    const n = Math.round(Number(val) || 0);
+    const abs = Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    if (n < 0) return '−Rp ' + abs;
+    if (n > 0 && showPlus) return '+Rp ' + abs;
+    return 'Rp ' + abs;
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function getTodayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+  function parseDateStr(str) {
+    const p = String(str || '').split('-').map(Number);
+    if (p.length !== 3 || !p[0] || !p[1] || !p[2]) return new Date();
+    return new Date(p[0], p[1] - 1, p[2], 12, 0, 0);
+  }
+  function toDateStr(d) {
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+  function addDays(str, delta) {
+    const d = parseDateStr(str);
+    d.setDate(d.getDate() + delta);
+    return toDateStr(d);
+  }
+  function formatDateId(str, withYear = true) {
+    const d = parseDateStr(str);
+    return `${DAY_NAMES[d.getDay()]}, ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}${withYear ? ' ' + d.getFullYear() : ''}`;
+  }
+  function getMonday(str) {
+    const d = parseDateStr(str);
+    const day = d.getDay(); // 0=Sun..6=Sat
+    const diff = day === 0 ? -6 : 1 - day;
+    d.setDate(d.getDate() + diff);
+    return toDateStr(d);
+  }
+  function getWeekWorkdays(mondayStr) {
+    const arr = [];
+    for (let i = 0; i < 6; i++) arr.push(addDays(mondayStr, i)); // Sen..Sab
+    return arr;
+  }
+  function getWeekMeta(mondayStr) {
+    const start = parseDateStr(SPRINT_FULL_START);
+    const cur = parseDateStr(mondayStr);
+    const diffDays = Math.round((cur - start) / 86400000);
+    const weekNum = Math.floor(diffDays / 7) + 1;
+    const sun = addDays(mondayStr, 6);
+    const range = `${formatDateId(mondayStr, false)} – ${formatDateId(sun, true)}`;
+    if (mondayStr === '2026-12-28') return { label: 'Transisi Tahun Baru (M0)', short: 'M0', range, isPre: true };
+    if (weekNum < 1) return { label: 'Pra-Sprint', short: 'Pra', range, isPre: true };
+    if (weekNum <= 12) return { label: `Sprint Minggu ${weekNum}`, short: `M${weekNum}`, range, isPre: false, weekNum };
+    return { label: `Pasca-Sprint (+${weekNum - 12})`, short: `M${weekNum}`, range, isPre: false, weekNum };
+  }
+  function getPrevWorkday(dateStr) {
+    const d = parseDateStr(dateStr);
+    const dow = d.getDay();
+    if (dow === 1) return addDays(dateStr, -2); // Sen -> Sab sebelumnya
+    if (dow === 0) return addDays(dateStr, -1); // Min -> Sab
+    return addDays(dateStr, -1);
+  }
+
+  function showToast(msg) {
+    const el = $('#toast-root');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => el.classList.add('hidden'), 2600);
+  }
+
+  function copyText(text, okMsg = 'Teks berhasil disalin') {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+    } else {
+      fallbackCopy(text, okMsg);
+    }
+  }
+  function fallbackCopy(text, okMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast(okMsg); }
+    catch { showToast('Gagal menyalin otomatis — salin manual.'); }
+    document.body.removeChild(ta);
+  }
+
+  // ====== DEFAULT STATE & MIGRATION ======
+  function defaultActions() {
+    return [
+      { id: 'a1', category: 'Agama / Batin', title: 'Jaga 5 waktu & 1 jeda sunyi/dzikir', trigger: 'Selesai salat / jeda narik', twoMin: 'Dzikir pendek / napas tenang 2 mnt', active: true, isSetor: false },
+      { id: 'a2', category: 'Kesehatan', title: 'Peregangan bahu/punggung & tidur terjaga', trigger: 'Pulang / colok HP jauh dari kasur', twoMin: 'Peregangan 2 mnt + minum 2 teguk air', active: true, isSetor: false },
+      { id: 'a3', category: 'Stand-Up', title: 'Nulis atau rewrite Stand-Up 45 mnt', trigger: '09.30 WIB (wajib duduk 5 mnt dulu)', twoMin: 'Rapikan 1 kalimat setup/punchline', active: true, isSetor: false },
+      { id: 'a4', category: 'Stand-Up', title: 'Latihan baca datar (deadpan) 10 mnt', trigger: '10.15 WIB (Jumat: rekam audio)', twoMin: 'Baca datar 1 paragraf materi lama', active: true, isSetor: false },
+      { id: 'a5', category: 'Stand-Up', title: 'Catat 1 premis di Bank Premis', trigger: 'Tunggu resto >3 mnt / saat sepi', twoMin: 'Cukup 1 kata kunci kejadian jalanan', active: true, isSetor: false },
+      { id: 'a6', category: 'Ojol & Kas', title: 'Status WA Jastip, botol air & on-bid', trigger: '10.25 WIB -> on-bid 12.00', twoMin: 'Repost status WA lama', active: true, isSetor: false },
+      { id: 'a7', category: 'Ojol & Kas', title: 'Setor Rp 1.000 × order ke celengan', trigger: 'Begitu off-bid (sebelum buka app lain)', twoMin: 'Ketik SETOR __rb (pagi) di WA (lunas 09.25)', active: true, isSetor: true },
+      { id: 'a8', category: 'Ojol & Kas', title: 'Catat Bensin, Pribadi & cek Tier 1–4', trigger: 'Tengah malam habis cuci muka', twoMin: 'Cukup 1 baris total keluar', active: true, isSetor: false }
+    ];
+  }
+
+  function defaultWeeklyChecks() {
+    return [
+      { id: 'w1', title: 'Uji panggung open mic (target 2×/bln) + rekam audio', note: 'Beri tanda [OM] di catatan bensin riset komedi' },
+      { id: 'w2', title: 'Cek cepat motor (oli, aki, lampu, rem) & dana servis', note: 'Wajib rapi untuk jadwal pulang malam' },
+      { id: 'w3', title: 'Rekap Minggu 15 mnt + Backup JSON ke Google Drive', note: 'Cek skor 85%, Shield, PayLater, Modal & Ekspor JSON' }
+    ];
+  }
+
+  function defaultState() {
+    return {
+      version: 3,
+      theme: 'dark',
+      modalAwal: 300000,
+      celenganAwal: 0,
+      kasMode: 'auto', // 'auto' | 'manual'
+      kasFisikTunai: 0,
+      kasFisikShopee: 0,
+      capitalAdditions: [],
+      capitalWithdrawals: [],
+      actions: defaultActions(),
+      weeklyChecks: defaultWeeklyChecks(),
+      dailyStatus: {},      // { 'YYYY-MM-DD': { actionId: 'full'|'shield'|'miss' } }
+      dailyWoopReason: {},  // { 'YYYY-MM-DD': { actionId: 'Hujan deras' } }
+      morningDebts: {},     // { 'YYYY-MM-DD': { amount, actionId, paid, paidAt, note } }
+      weeklyCheckStatus: {},// { weekMonday: { w1: true } }
+      weeklyBoss: {},       // { weekMonday: { title, criteria, hpMax, hpDone } }
+      cashLogs: [],         // [{id,date,orders,sfIncome,jastipIncome,bensinNarik,bensinOm,pribadi,setor,note}]
+      standupNotes: [],     // [{id,date,title,angle,status,durationSec}]
+      openMics: [],         // [{id,date,venue,durationSec,recorded,bensinOm,notes}]
+      paylaters: [],        // [{id,name,totalAmount,dueDate,payments:[{id,date,amount,note,deductKas}]}]
+      lastBackupAt: null
+    };
+  }
+
+  function migrateState(raw) {
+    const base = defaultState();
+    if (!raw || typeof raw !== 'object') return base;
+    const s = Object.assign({}, base, raw);
+    s.version = 3;
+    s.theme = s.theme === 'light' ? 'light' : 'dark';
+    s.modalAwal = Number.isFinite(Number(s.modalAwal)) ? posNum(s.modalAwal) : 300000;
+    s.celenganAwal = Number.isFinite(Number(s.celenganAwal)) ? posNum(s.celenganAwal) : 0;
+    s.kasMode = s.kasMode === 'manual' ? 'manual' : 'auto';
+    s.kasFisikTunai = posNum(s.kasFisikTunai);
+    s.kasFisikShopee = posNum(s.kasFisikShopee);
+    s.capitalAdditions = Array.isArray(s.capitalAdditions) ? s.capitalAdditions.map(x => ({
+      id: x.id || uid('capadd'), date: x.date || getTodayStr(), amount: posNum(x.amount), note: String(x.note || '')
+    })) : [];
+    s.capitalWithdrawals = Array.isArray(s.capitalWithdrawals) ? s.capitalWithdrawals.map(x => ({
+      id: x.id || uid('capwd'), date: x.date || getTodayStr(), amount: posNum(x.amount), note: String(x.note || '')
+    })) : [];
+    if (Array.isArray(s.actions) && s.actions.length > 0) {
+      s.actions = s.actions.map((a, idx) => ({
+        id: String(a.id || uid('act' + idx)),
+        category: String(a.category || 'Lainnya'),
+        title: String(a.title || a.name || 'Aksi'),
+        trigger: String(a.trigger || ''),
+        twoMin: String(a.twoMin || a.mini || ''),
+        active: a.active !== false,
+        isSetor: Boolean(a.isSetor || /setor/i.test(String(a.title || a.name || '')))
+      }));
+    } else {
+      s.actions = defaultActions();
+    }
+    if (!Array.isArray(s.weeklyChecks) || s.weeklyChecks.length === 0) {
+      s.weeklyChecks = defaultWeeklyChecks();
+    }
+    s.dailyStatus = (s.dailyStatus && typeof s.dailyStatus === 'object') ? s.dailyStatus : {};
+    s.dailyWoopReason = (s.dailyWoopReason && typeof s.dailyWoopReason === 'object') ? s.dailyWoopReason : {};
+    s.morningDebts = (s.morningDebts && typeof s.morningDebts === 'object') ? s.morningDebts : {};
+    s.weeklyCheckStatus = (s.weeklyCheckStatus && typeof s.weeklyCheckStatus === 'object') ? s.weeklyCheckStatus : {};
+    s.weeklyBoss = (s.weeklyBoss && typeof s.weeklyBoss === 'object') ? s.weeklyBoss : {};
+    s.cashLogs = Array.isArray(s.cashLogs) ? s.cashLogs.map(c => ({
+      id: c.id || uid('cash'),
+      date: c.date || getTodayStr(),
+      orders: posNum(c.orders),
+      sfIncome: posNum(c.sfIncome ?? c.sf ?? 0),
+      jastipIncome: posNum(c.jastipIncome ?? c.jastip ?? 0),
+      bensinNarik: posNum(c.bensinNarik ?? c.bensin ?? 0),
+      bensinOm: posNum(c.bensinOm ?? 0),
+      pribadi: posNum(c.pribadi ?? 0),
+      setor: posNum(c.setor ?? 0),
+      note: String(c.note || '')
+    })) : [];
+    s.standupNotes = Array.isArray(s.standupNotes) ? s.standupNotes.map(n => ({
+      id: n.id || uid('su'),
+      date: n.date || getTodayStr(),
+      title: String(n.title || ''),
+      angle: String(n.angle || n.note || ''),
+      status: ['premis', 'draf', 'uji', 'lulus'].includes(n.status) ? n.status : 'premis',
+      durationSec: posNum(n.durationSec)
+    })) : [];
+    s.openMics = Array.isArray(s.openMics) ? s.openMics.map(m => ({
+      id: m.id || uid('om'),
+      date: m.date || getTodayStr(),
+      venue: String(m.venue || ''),
+      durationSec: posNum(m.durationSec),
+      recorded: Boolean(m.recorded),
+      bensinOm: posNum(m.bensinOm),
+      notes: String(m.notes || '')
+    })) : [];
+    s.paylaters = Array.isArray(s.paylaters) ? s.paylaters.map(p => {
+      const payments = Array.isArray(p.payments) ? p.payments.map(py => ({
+        id: py.id || uid('pay'),
+        date: py.date || getTodayStr(),
+        amount: posNum(py.amount),
+        note: String(py.note || ''),
+        deductKas: py.deductKas !== false
+      })) : [];
+      // Backward compatibility if legacy paidAmount exists with no payments array
+      if (payments.length === 0 && posNum(p.paidAmount) > 0) {
+        payments.push({ id: uid('pay'), date: p.dueDate || getTodayStr(), amount: posNum(p.paidAmount), note: 'Pembayaran awal (migrasi)', deductKas: true });
+      }
+      return {
+        id: p.id || uid('pl'),
+        name: String(p.name || p.label || 'Tagihan PayLater'),
+        totalAmount: posNum(p.totalAmount ?? p.total ?? 0),
+        dueDate: String(p.dueDate || ''),
+        payments
+      };
+    }) : [];
+    s.lastBackupAt = s.lastBackupAt || null;
+    return s;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      return migrateState(JSON.parse(raw));
+    } catch {
+      return defaultState();
+    }
+  }
+
+  let state = loadState();
+
+  function loadUndo() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(UNDO_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  }
+  function pushUndo(label) {
+    try {
+      const stack = loadUndo();
+      stack.unshift({ at: new Date().toISOString(), label, snapshot: JSON.stringify(state) });
+      if (stack.length > MAX_UNDO) stack.length = MAX_UNDO;
+      localStorage.setItem(UNDO_KEY, JSON.stringify(stack));
+    } catch {}
+    updateUndoBtn();
+  }
+  function restoreUndo(idx) {
+    const stack = loadUndo();
+    if (!stack[idx]) return;
+    try {
+      const parsed = JSON.parse(stack[idx].snapshot);
+      state = migrateState(parsed);
+      saveState();
+      stack.splice(idx, 1);
+      localStorage.setItem(UNDO_KEY, JSON.stringify(stack));
+      applyTheme();
+      closeModal();
+      render();
+      showToast('Berhasil kembali ke kondisi sebelumnya');
+    } catch {
+      showToast('Snapshot rusak, tidak dapat dipulihkan');
+    }
+  }
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      showToast('Penyimpanan penuh — segera Ekspor JSON!');
+    }
+  }
+  function updateUndoBtn() {
+    const count = loadUndo().length;
+    const btn = $('#btn-undo');
+    if (btn) {
+      btn.title = count ? `Undo (${count} riwayat tersimpan)` : 'Undo (belum ada riwayat)';
+      btn.style.opacity = count ? '1' : '0.5';
+    }
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    const meta = $('#meta-theme-color');
+    if (meta) meta.setAttribute('content', state.theme === 'light' ? '#6246ea' : '#7c5cff');
+  }
+
+  // ====== DOMAIN LOGIC ======
+  function getActiveActions() {
+    return state.actions.filter(a => a.active);
+  }
+  function getTier(income) {
+    if (income < 50000) return { code: 'T1', name: 'Hari Kering', cap: 30000, bensin: 15000, pribadi: 15000, cls: 'danger', tip: 'Rem total: bekal air + makan rumah, nol jajan es/kopi' };
+    if (income <= 80000) return { code: 'T2', name: 'Hari Tipis', cap: 45000, bensin: 20000, pribadi: 25000, cls: 'warn', tip: 'Hemat ketat: 1× makan luar hemat + 1× makan rumah' };
+    if (income <= 100000) return { code: 'T3', name: 'Normal Bawah', cap: 55000, bensin: 25000, pribadi: 30000, cls: 'info', tip: 'Standar aman: mulai aman isi tangki untuk 2 hari' };
+    return { code: 'T4', name: 'Mode Panen', cap: 65000, bensin: 25000, pribadi: 40000, cls: 'ok', tip: 'Plafon mati Rp 65.000 — kelebihan masuk modal & Rp 1 jt bersih!' };
+  }
+
+  function getWeekStats(mondayStr) {
+    const active = getActiveActions();
+    const N = active.length;
+    const days = getWeekWorkdays(mondayStr);
+    const totalSlots = N * 6;
+    const target85 = Math.ceil(totalSlots * 0.85);
+    const greenMax = N;
+    const yellowMax = Math.round(totalSlots * 0.25);
+
+    let full = 0, shield = 0, miss = 0;
+    const rowAlerts = {}; // actionId -> { shieldCount, consecShield }
+    active.forEach(a => {
+      let sc = 0, streakShield = 0, maxStreakShield = 0;
+      days.forEach(d => {
+        const st = (state.dailyStatus[d] || {})[a.id];
+        if (st === 'full') { full++; streakShield = 0; }
+        else if (st === 'shield') { shield++; sc++; streakShield++; maxStreakShield = Math.max(maxStreakShield, streakShield); }
+        else if (st === 'miss') { miss++; streakShield = 0; }
+        else { streakShield = 0; }
+      });
+      if (sc > 2 || maxStreakShield >= 2) {
+        rowAlerts[a.id] = { shieldCount: sc, consecShield: maxStreakShield >= 2 };
+      }
+    });
+
+    const scored = full + shield;
+    const pct = totalSlots > 0 ? Math.round((scored / totalSlots) * 100) : 0;
+    let shieldZone = 'ok', shieldLabel = 'Hijau (Ideal)';
+    if (shield > yellowMax) { shieldZone = 'danger'; shieldLabel = 'Merah (Bocor!)'; }
+    else if (shield > greenMax) { shieldZone = 'warn'; shieldLabel = 'Kuning (Waspada)'; }
+
+    return { N, days, totalSlots, target85, greenMax, yellowMax, full, shield, miss, scored, pct, shieldZone, shieldLabel, rowAlerts };
+  }
+
+  function getNeverMissAlerts(refDate) {
+    const prev = getPrevWorkday(refDate);
+    const prev2 = getPrevWorkday(prev);
+    const alerts = [];
+    getActiveActions().forEach(a => {
+      const sToday = (state.dailyStatus[refDate] || {})[a.id];
+      const sPrev = (state.dailyStatus[prev] || {})[a.id];
+      const sPrev2 = (state.dailyStatus[prev2] || {})[a.id];
+      if (sPrev === 'miss' && sToday === 'miss') {
+        alerts.push({ level: 'danger', action: a, msg: 'Bolong 2 hari kerja beruntun!' });
+      } else if (sPrev === 'miss' && !sToday) {
+        alerts.push({ level: 'warn', action: a, msg: `Kemarin (${formatDateId(prev, false)}) bolong — hari ini wajib minimal Shield [2]` });
+      } else if (sPrev2 === 'miss' && sPrev === 'miss' && !sToday) {
+        alerts.push({ level: 'danger', action: a, msg: 'Sempat bolong 2× — putus rantai bolong hari ini!' });
+      }
+    });
+    return alerts;
+  }
+
+  function getActionConsecShield(actionId, dateStr) {
+    const prev = getPrevWorkday(dateStr);
+    const sCur = (state.dailyStatus[dateStr] || {})[actionId];
+    const sPrev = (state.dailyStatus[prev] || {})[actionId];
+    return sCur === 'shield' && sPrev === 'shield';
+  }
+
+  function getPendingMorningDebts() {
+    return Object.keys(state.morningDebts)
+      .sort()
+      .map(d => ({ date: d, ...state.morningDebts[d] }))
+      .filter(item => !item.paid);
+  }
+
+  function computeAccounting() {
+    const A = posNum(state.modalAwal);
+    const B = state.capitalAdditions.reduce((s, x) => s + posNum(x.amount), 0);
+    const C = state.capitalWithdrawals.reduce((s, x) => s + posNum(x.amount), 0);
+    const M = Math.max(0, A + B - C);
+
+    const totalArusKasAll = state.cashLogs.reduce((s, c) =>
+      s + (posNum(c.sfIncome) + posNum(c.jastipIncome) - posNum(c.bensinNarik) - posNum(c.bensinOm) - posNum(c.pribadi)), 0);
+    const totalSetorAll = state.cashLogs.reduce((s, c) => s + posNum(c.setor), 0);
+
+    let paylaterPaidFromKas = 0;
+    let totalPaylaterSisa = 0;
+    let activePaylaterCount = 0;
+    state.paylaters.forEach(p => {
+      const paid = (p.payments || []).reduce((s, py) => s + posNum(py.amount), 0);
+      const paidKas = (p.payments || []).reduce((s, py) => s + (py.deductKas !== false ? posNum(py.amount) : 0), 0);
+      paylaterPaidFromKas += paidKas;
+      const sisa = Math.max(0, posNum(p.totalAmount) - paid);
+      totalPaylaterSisa += sisa;
+      if (sisa > 0) activePaylaterCount++;
+    });
+
+    const D_auto = M + totalArusKasAll - totalSetorAll - paylaterPaidFromKas;
+    const D_manual = posNum(state.kasFisikTunai) + posNum(state.kasFisikShopee);
+    const D_active = state.kasMode === 'manual' ? D_manual : D_auto;
+    const discrepancy = D_manual - D_auto;
+
+    const E = posNum(state.celenganAwal) + totalSetorAll;
+    const F = totalPaylaterSisa;
+    const totalFisik = D_active + E;
+    const hasilBersih = totalFisik - M - F;
+    const wajibFisik1 = TARGET_1 + M + F;
+    const wajibFisik2 = TARGET_2 + M + F;
+
+    return {
+      A, B, C, M,
+      totalArusKasAll, totalSetorAll, paylaterPaidFromKas,
+      D_auto, D_manual, D_active, discrepancy,
+      E, F, activePaylaterCount,
+      totalFisik, hasilBersih,
+      pct1: (hasilBersih / TARGET_1) * 100,
+      pct2: (hasilBersih / TARGET_2) * 100,
+      wajibFisik1, wajibFisik2,
+      modalSafe: D_active >= Math.round(M * 0.9)
+    };
+  }
+
+  function getPeriodDates(periodKey) {
+    const today = getTodayStr();
+    if (periodKey === 'all') return null; // no lower bound
+    if (periodKey === '7d') return { from: addDays(today, -6), to: today, label: '7 Hari Terakhir' };
+    if (periodKey === 'sprint') return { from: SPRINT_DATE_START, to: '2027-03-31', label: 'Sprint 12 Minggu (mulai 1 Jan 2027)' };
+    if (periodKey === 'month') {
+      const d = parseDateStr(today);
+      const from = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`;
+      return { from, to: today, label: `Bulan Ini (${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()})` };
+    }
+    return null;
+  }
+
+  function buildReportData(periodKey) {
+    const bounds = getPeriodDates(periodKey);
+    const inRange = (d) => !bounds || (d >= bounds.from && d <= bounds.to);
+    const periodLabel = bounds ? bounds.label : 'Seluruh Data (termasuk Pra-Sprint)';
+
+    const today = getTodayStr();
+    const weekMon = getMonday(selectedDate);
+    const wStats = getWeekStats(weekMon);
+    const nmtAlerts = getNeverMissAlerts(today);
+    const acc = computeAccounting();
+
+    const filteredCash = state.cashLogs.filter(c => inRange(c.date));
+    const daysCount = filteredCash.length;
+    const sumOrders = filteredCash.reduce((s, c) => s + posNum(c.orders), 0);
+    const sumSf = filteredCash.reduce((s, c) => s + posNum(c.sfIncome), 0);
+    const sumJastip = filteredCash.reduce((s, c) => s + posNum(c.jastipIncome), 0);
+    const sumMasuk = sumSf + sumJastip;
+    const sumBensinNarik = filteredCash.reduce((s, c) => s + posNum(c.bensinNarik), 0);
+    const sumBensinOm = filteredCash.reduce((s, c) => s + posNum(c.bensinOm), 0);
+    const sumPribadi = filteredCash.reduce((s, c) => s + posNum(c.pribadi), 0);
+    const sumSetor = filteredCash.reduce((s, c) => s + posNum(c.setor), 0);
+    const totalKeluar = sumBensinNarik + sumBensinOm + sumPribadi;
+    const arusKasRiil = sumMasuk - totalKeluar;
+    const avgOps = daysCount > 0 ? Math.round((sumBensinNarik + sumPribadi) / daysCount) : 0;
+    const deficitDays = filteredCash.filter(c => (posNum(c.sfIncome) + posNum(c.jastipIncome) - posNum(c.bensinNarik) - posNum(c.bensinOm) - posNum(c.pribadi)) < 0).length;
+    const bensinPct = sumMasuk > 0 ? (sumBensinNarik / sumMasuk * 100) : 0;
+
+    // Stand-Up stats (overall pipeline)
+    const premisCnt = state.standupNotes.filter(n => n.status === 'premis').length;
+    const drafCnt = state.standupNotes.filter(n => n.status === 'draf').length;
+    const ujiCnt = state.standupNotes.filter(n => n.status === 'uji').length;
+    const lulusItems = state.standupNotes.filter(n => n.status === 'lulus');
+    const lulusSec = lulusItems.reduce((s, n) => s + posNum(n.durationSec), 0);
+    const omCount = state.openMics.length;
+    const totalWoopPeriod = Object.keys(state.dailyStatus)
+      .filter(d => inRange(d))
+      .reduce((sum, d) => {
+        const obj = state.dailyStatus[d] || {};
+        return sum + Object.values(obj).filter(v => v === 'shield').length;
+      }, 0);
+
+    const boss = state.weeklyBoss[weekMon] || { title: '(belum dipilih)', hpDone: 0, hpMax: 4 };
+    const pendingDebts = getPendingMorningDebts();
+
+    return {
+      periodLabel, today, weekMon, wStats, nmtAlerts, acc,
+      daysCount, sumOrders, sumSf, sumJastip, sumMasuk,
+      sumBensinNarik, sumBensinOm, sumPribadi, sumSetor,
+      totalKeluar, arusKasRiil, avgOps, deficitDays, bensinPct,
+      premisCnt, drafCnt, ujiCnt, lulusCnt: lulusItems.length, lulusSec, omCount,
+      totalWoopPeriod, boss, pendingDebts
+    };
+  }
+
+  function buildReportText(periodKey) {
+    const r = buildReportData(periodKey);
+    const wMeta = getWeekMeta(r.weekMon);
+    const a = r.acc;
+    const nmtText = r.nmtAlerts.length === 0 ? 'Aman' : `${r.nmtAlerts.length} peringatan (${r.nmtAlerts.map(x => x.action.title).join(', ')})`;
+    const dMode = state.kasMode === 'manual' ? `Cek Fisik (selisih vs kalkulasi: ${rp(a.discrepancy, true)})` : 'Kalkulasi';
+    const dStat = a.modalSafe ? 'Aman — Modal Utuh' : 'Waspada — Modal <90%!';
+    const debtLine = r.pendingDebts.length > 0 ? `${r.pendingDebts.length} belum lunas (${rp(r.pendingDebts.reduce((s, x) => s + posNum(x.amount), 0))})` : '0 (bersih)';
+    return [
+      '=== LAPORAN EVALUASI SPRINT 12 MINGGU ===',
+      `Tanggal       : ${formatDateId(r.today)}`,
+      `Periode       : ${r.periodLabel}`,
+      `Minggu Aktif  : ${wMeta.label} (${wMeta.range})`,
+      `Skor Mingguan : ${r.wStats.scored}/${r.wStats.totalSlots} (${r.wStats.pct}%) vs Target 85% (${r.wStats.target85}) | Penuh: ${r.wStats.full}, Shield: ${r.wStats.shield}, Bolong: ${r.wStats.miss}`,
+      `Kuota Shield  : ${r.wStats.shield}/${r.wStats.yellowMax} [${r.wStats.shieldLabel}] (Hijau ≤${r.wStats.greenMax})`,
+      `Never Miss 2x : ${nmtText}`,
+      `Utang Setor   : ${debtLine}`,
+      `Shield Periode: ${r.totalWoopPeriod}×`,
+      `Boss Mingguan : ${r.boss.title} (${r.boss.hpDone || 0}/${r.boss.hpMax || 4} HP)`,
+      '',
+      '1. PROGRES STAND-UP',
+      `- Clean Lulus : ${(r.lulusSec / 60).toFixed(1)} mnt (${r.lulusSec} / 360 dtk)`,
+      `- Materi      : ${r.premisCnt} premis | ${r.drafCnt} draf | ${r.ujiCnt} uji | ${r.lulusCnt} lulus`,
+      `- Open Mic    : ${r.omCount} / 6 sesi`,
+      '',
+      `2. RINGKASAN KAS (${r.daysCount} hari tercatat)`,
+      `- Order SF    : ${r.sumOrders} | Masuk SF ${rp(r.sumSf)} | Jastip ${rp(r.sumJastip)}`,
+      `- Total Masuk : ${rp(r.sumMasuk)}`,
+      `- Bensin Narik: ${rp(r.sumBensinNarik)} | Bensin [OM] (Komedi): ${rp(r.sumBensinOm)}`,
+      `- Pribadi     : ${rp(r.sumPribadi)} | Rata² Pengeluaran (Bensin Narik+Pribadi): ${rp(r.avgOps)}/hr (plafon T4 Rp 65.000)`,
+      `- Arus Kas Riil (Masuk − Total Keluar): ${rp(r.arusKasRiil, true)} | Hari Defisit: ${r.deficitDays}`,
+      `- Rasio Bensin vs Masuk : ${r.bensinPct.toFixed(1).replace('.', ',')}%`,
+      `- Setor Tab.  : ${rp(r.sumSetor)} (periode)`,
+      '',
+      '3. MODAL KERJA VS HASIL BERSIH (ANTI DOBEL-HITUNG)',
+      `- [A] Modal Awal               : ${rp(a.A)}`,
+      `- [B] + Tambahan Modal         : ${rp(a.B)}`,
+      `- [C] − Modal Ditarik Kembali  : ${rp(a.C)}`,
+      `= Total Modal Wajib Utuh (M)   : ${rp(a.M)}`,
+      `- [D] Kas Kerja Akhir          : ${rp(a.D_active)} (${dMode} | ${dStat})`,
+      `- [E] Celengan Tabungan        : ${rp(a.E)} (Saldo Awal ${rp(posNum(state.celenganAwal))} + Setor Log ${rp(a.totalSetorAll)})`,
+      `- [F] Sisa Utang PayLater      : ${a.F > 0 ? '−' : ''}${rp(a.F)} (${a.activePaylaterCount} aktif)`,
+      `= Total Uang Fisik (D + E)     : ${rp(a.totalFisik)}`,
+      `>>> HASIL BERSIH MURNI = (D + E) − M − F : ${rp(a.hasilBersih, true)}`,
+      `  • Tahap 1 (Rp 1.000.000): ${a.pct1.toFixed(1).replace('.', ',')}% (wajib fisik ${rp(a.wajibFisik1)})`,
+      `  • Tahap 2 (Rp 5.000.000): ${a.pct2.toFixed(1).replace('.', ',')}% (wajib fisik ${rp(a.wajibFisik2)})`
+    ].join('\n');
+  }
+
+  // ====== INLINE SVG CHARTS ======
+  function svgCashChart() {
+    const today = getTodayStr();
+    const days = [];
+    for (let i = 6; i >= 0; i--) days.push(addDays(today, -i));
+    const rows = days.map(d => {
+      const log = state.cashLogs.filter(c => c.date === d);
+      const inc = log.reduce((s, c) => s + posNum(c.sfIncome) + posNum(c.jastipIncome), 0);
+      const out = log.reduce((s, c) => s + posNum(c.bensinNarik) + posNum(c.bensinOm) + posNum(c.pribadi), 0);
+      return { d, lbl: DAY_NAMES[parseDateStr(d).getDay()], inc, out };
+    });
+    const maxVal = Math.max(65000, ...rows.map(r => Math.max(r.inc, r.out)));
+    const W = 420, H = 155, padL = 10, padR = 10, padT = 18, padB = 26;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const step = plotW / rows.length;
+    const capY = padT + plotH - (65000 / maxVal) * plotH;
+
+    let bars = '';
+    rows.forEach((r, i) => {
+      const gx = padL + i * step + step * 0.16;
+      const bw = step * 0.30;
+      const ih = Math.round((r.inc / maxVal) * plotH);
+      const oh = Math.round((r.out / maxVal) * plotH);
+      bars += `<rect x="${gx.toFixed(1)}" y="${(padT + plotH - ih).toFixed(1)}" width="${bw.toFixed(1)}" height="${ih}" rx="3" fill="var(--ok)" opacity="0.88"/>`;
+      bars += `<rect x="${(gx + bw + 3).toFixed(1)}" y="${(padT + plotH - oh).toFixed(1)}" width="${bw.toFixed(1)}" height="${oh}" rx="3" fill="var(--warn)" opacity="0.9"/>`;
+      bars += `<text x="${(padL + i * step + step / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${r.lbl}</text>`;
+    });
+
+    return `<svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik masuk vs keluar 7 hari">
+      <line x1="${padL}" y1="${capY.toFixed(1)}" x2="${W - padR}" y2="${capY.toFixed(1)}" stroke="var(--danger)" stroke-dasharray="4 3" stroke-width="1" opacity="0.7"/>
+      <text x="${W - padR}" y="${(capY - 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--danger)">Plafon 65rb</text>
+      ${bars}
+    </svg>
+    <div class="btn-row small muted mt-1" style="justify-content:center;gap:14px">
+      <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--ok);margin-right:4px"></span>Masuk</span>
+      <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--warn);margin-right:4px"></span>Keluar</span>
+    </div>`;
+  }
+
+  function svgWeekScoreBars() {
+    const active = getActiveActions();
+    const N = Math.max(1, active.length);
+    const days = getWeekWorkdays(gridWeekStart);
+    const W = 400, H = 120, padT = 16, padB = 22, padL = 12, padR = 12;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const step = plotW / days.length;
+    let content = '';
+    days.forEach((d, i) => {
+      const obj = state.dailyStatus[d] || {};
+      let full = 0, sh = 0;
+      active.forEach(a => {
+        if (obj[a.id] === 'full') full++;
+        else if (obj[a.id] === 'shield') sh++;
+      });
+      const fh = (full / N) * plotH;
+      const shH = (sh / N) * plotH;
+      const x = padL + i * step + step * 0.22;
+      const bw = step * 0.56;
+      const fy = padT + plotH - fh;
+      const sy = fy - shH;
+      content += `<rect x="${x.toFixed(1)}" y="${padT}" width="${bw.toFixed(1)}" height="${plotH}" rx="4" fill="var(--surface-2)"/>`;
+      if (full > 0) content += `<rect x="${x.toFixed(1)}" y="${fy.toFixed(1)}" width="${bw.toFixed(1)}" height="${fh.toFixed(1)}" rx="3" fill="var(--ok)"/>`;
+      if (sh > 0) content += `<rect x="${x.toFixed(1)}" y="${sy.toFixed(1)}" width="${bw.toFixed(1)}" height="${shH.toFixed(1)}" rx="3" fill="var(--warn)"/>`;
+      content += `<text x="${(x + bw / 2).toFixed(1)}" y="${padT - 4}" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">${full + sh}/${N}</text>`;
+      content += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${DAY_NAMES[parseDateStr(d).getDay()]}</text>`;
+    });
+    return `<svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Skor harian minggu ini">${content}</svg>`;
+  }
+
+  // ====== RENDER VIEWS ======
+  function render() {
+    updateUndoBtn();
+    // Update nav active state
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.tab === currentTab);
+    });
+    const view = $('#app-view');
+    if (currentTab === 'today') view.innerHTML = renderToday();
+    else if (currentTab === 'grid') view.innerHTML = renderGrid();
+    else if (currentTab === 'standup') view.innerHTML = renderStandup();
+    else if (currentTab === 'kas') view.innerHTML = renderKas();
+    else if (currentTab === 'modal') view.innerHTML = renderModalTab();
+    else if (currentTab === 'report') view.innerHTML = renderReport();
+
+    if (currentTab === 'kas') updateTierLivePreview();
+    if (currentTab === 'standup') updateTimerDisplay();
+  }
+
+  function renderToday() {
+    const isSunday = parseDateStr(selectedDate).getDay() === 0;
+    const weekMon = getMonday(selectedDate);
+    const wMeta = getWeekMeta(weekMon);
+    const wStats = getWeekStats(weekMon);
+    const nmtAlerts = getNeverMissAlerts(selectedDate);
+    const debts = getPendingMorningDebts();
+    const active = getActiveActions();
+    const inactive = state.actions.filter(a => !a.active);
+    const dayObj = state.dailyStatus[selectedDate] || {};
+    const dayReasons = state.dailyWoopReason[selectedDate] || {};
+    const boss = state.weeklyBoss[weekMon] || { title: '', criteria: '', hpMax: 4, hpDone: 0 };
+    const bossPct = boss.hpMax > 0 ? Math.min(100, Math.round(((boss.hpDone || 0) / boss.hpMax) * 100)) : 0;
+    const shieldBarPct = wStats.yellowMax > 0 ? Math.min(100, Math.round((wStats.shield / wStats.yellowMax) * 100)) : 0;
+
+    let bannersHtml = '';
+    if (debts.length > 0) {
+      bannersHtml += debts.map(d => `
+        <div class="banner warn">
+          <div class="banner-body">
+            <div class="banner-title">Utang Setor Pagi (09.25 WIB)</div>
+            <div class="banner-desc">Dari ${escapeHtml(formatDateId(d.date, false))}: wajib pisahkan <strong>${rp(d.amount)}</strong> sebelum mulai Stand-Up.</div>
+          </div>
+          <div class="btn-row">
+            <button class="pill-btn sm ok" data-action="pay-debt" data-date="${escapeHtml(d.date)}">Tandai Lunas</button>
+            <button class="pill-btn sm" data-action="del-debt" data-date="${escapeHtml(d.date)}">Hapus</button>
+          </div>
+        </div>`).join('');
+    }
+    if (nmtAlerts.length > 0) {
+      nmtAlerts.forEach(al => {
+        bannersHtml += `<div class="banner ${al.level}">
+          <div class="banner-body">
+            <div class="banner-title">${al.level === 'danger' ? 'Never Miss Twice!' : 'Jaga Rantai Hari Ini'}</div>
+            <div class="banner-desc"><strong>${escapeHtml(al.action.title)}</strong> — ${escapeHtml(al.msg)}</div>
+          </div>
+        </div>`;
+      });
+    }
+
+    const actionsHtml = active.map(a => {
+      const st = dayObj[a.id] || '';
+      const reason = dayReasons[a.id] || '';
+      const consec = getActionConsecShield(a.id, selectedDate);
+      const rAlert = wStats.rowAlerts[a.id];
+      let warns = '';
+      if (consec) warns += `<span class="badge danger">2 Shield beruntun — besok wajib ✓!</span>`;
+      else if (rAlert && rAlert.shieldCount > 2) warns += `<span class="badge danger">Shield minggu ini ${rAlert.shieldCount}× (>2)</span>`;
+      return `<div class="action-item ${st ? 'st-' + st : ''}">
+        <div class="action-top">
+          <div style="min-width:0;flex:1">
+            <div class="btn-row" style="gap:5px">
+              <span class="badge accent">${escapeHtml(a.category)}</span>
+              ${a.isSetor ? '<span class="badge info">Setor Pagi</span>' : ''}
+              ${reason && st === 'shield' ? `<span class="badge warn">${escapeHtml(reason)}</span>` : ''}
+              ${warns}
+            </div>
+            <div class="action-title">${escapeHtml(a.title)}</div>
+            ${a.trigger ? `<div class="action-meta">Pemicu: ${escapeHtml(a.trigger)}</div>` : ''}
+            ${a.twoMin ? `<div class="action-2min">Shield [2]: ${escapeHtml(a.twoMin)}</div>` : ''}
+          </div>
+          <div class="action-crud">
+            <button class="mini-icon" data-action="edit-act" data-id="${escapeHtml(a.id)}" title="Edit aksi">✎</button>
+            <button class="mini-icon" data-action="toggle-act-active" data-id="${escapeHtml(a.id)}" title="Nonaktifkan">○</button>
+          </div>
+        </div>
+        <div class="action-btns">
+          <button class="st-btn ${st === 'full' ? 'active-full' : ''}" data-action="set-status" data-id="${escapeHtml(a.id)}" data-st="full">✓ Penuh</button>
+          <button class="st-btn ${st === 'shield' ? 'active-shield' : ''}" data-action="set-status" data-id="${escapeHtml(a.id)}" data-st="shield">🛡 Shield [2]</button>
+          <button class="st-btn ${st === 'miss' ? 'active-miss' : ''}" data-action="set-status" data-id="${escapeHtml(a.id)}" data-st="miss">× Bolong</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    const inactiveHtml = inactive.length > 0 ? `
+      <details class="acc mt-2">
+        <summary><span>Aksi Nonaktif (${inactive.length})</span><span class="small muted">Lihat</span></summary>
+        ${inactive.map(a => `<div class="list-item row-between" style="margin-bottom:6px">
+          <div><strong>${escapeHtml(a.title)}</strong><div class="small muted">${escapeHtml(a.category)}</div></div>
+          <div class="btn-row">
+            <button class="pill-btn sm ok" data-action="toggle-act-active" data-id="${escapeHtml(a.id)}">Aktifkan</button>
+            <button class="pill-btn sm danger" data-action="del-act" data-id="${escapeHtml(a.id)}">Hapus</button>
+          </div>
+        </div>`).join('')}
+      </details>` : '';
+
+    const wStatus = state.weeklyCheckStatus[weekMon] || {};
+    const wChecksHtml = state.weeklyChecks.map(c => {
+      const done = Boolean(wStatus[c.id]);
+      return `<div class="check-row ${done ? 'done' : ''}" data-action="toggle-weekly-check" data-id="${escapeHtml(c.id)}">
+        <div class="check-box">${done ? '✓' : ''}</div>
+        <div>
+          <div style="font-weight:700;font-size:13px">${escapeHtml(c.title)}</div>
+          <div class="small muted">${escapeHtml(c.note)}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    return `
+      <div class="date-bar">
+        <button class="pill-btn sm" data-action="shift-date" data-delta="-1">◀</button>
+        <div class="date-center">
+          <div class="date-main">${formatDateId(selectedDate)} ${selectedDate === getTodayStr() ? '<span class="badge ok">Hari Ini</span>' : ''}</div>
+          <div class="date-sub">${escapeHtml(wMeta.label)} · ${isSunday ? 'Hari Libur & Rekap Mingguan' : 'Shift 12.00–00.00 WIB'}</div>
+        </div>
+        <div class="btn-row">
+          ${selectedDate !== getTodayStr() ? '<button class="pill-btn sm" data-action="go-today">Kini</button>' : ''}
+          <button class="pill-btn sm" data-action="shift-date" data-delta="1">▶</button>
+        </div>
+      </div>
+
+      ${bannersHtml}
+
+      <!-- BOSS MINGGUAN -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Boss Mingguan <span class="badge accent">${escapeHtml(wMeta.short)}</span></div>
+          <button class="pill-btn sm" data-action="open-boss">${boss.title ? 'Edit Boss' : '+ Pilih Boss'}</button>
+        </div>
+        ${boss.title ? `
+          <div style="font-weight:800;font-size:14px">${escapeHtml(boss.title)}</div>
+          <div class="small muted mt-1">${escapeHtml(boss.criteria)}</div>
+          <div class="row-between mt-2 small">
+            <span>Progres HP: <strong>${boss.hpDone || 0} / ${boss.hpMax || 4}</strong> (${bossPct}%)</span>
+            <div class="btn-row">
+              <button class="pill-btn sm" data-action="boss-hp" data-delta="-1">−</button>
+              <button class="pill-btn sm ok" data-action="boss-hp" data-delta="1">+ Selesai 1</button>
+            </div>
+          </div>
+          <div class="bar-track mt-1"><div class="bar-fill ${bossPct >= 100 ? 'ok' : ''}" style="width:${bossPct}%"></div></div>
+        ` : `<div class="small muted">Belum ada Boss untuk ${escapeHtml(wMeta.label)}. Ketuk <strong>+ Pilih Boss</strong> untuk memakai 1 dari 4 preset Januari 2027 atau buat sendiri.</div>`}
+      </div>
+
+      <!-- SHIELD GAUGE -->
+      <div class="card">
+        <div class="grid-3 mb-2">
+          <div class="kpi">
+            <div class="kpi-label">Skor Minggu Ini</div>
+            <div class="kpi-val ${wStats.pct >= 85 ? 'ok-txt' : ''}">${wStats.scored}/${wStats.totalSlots} (${wStats.pct}%)</div>
+            <div class="kpi-note">Target 85%: ${wStats.target85} slot</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Kuota Shield [2]</div>
+            <div class="kpi-val ${wStats.shieldZone}-txt">${wStats.shield} / ${wStats.yellowMax}</div>
+            <div class="kpi-note">${wStats.shieldLabel} (Hijau ≤${wStats.greenMax})</div>
+          </div>
+          <div class="kpi" style="grid-column: span 2 / span 2;">
+            <div class="kpi-label">Rincian Slot Minggu Ini</div>
+            <div class="btn-row mt-1" style="gap:8px">
+              <span class="badge ok">✓ Penuh: ${wStats.full}</span>
+              <span class="badge warn">🛡 Shield: ${wStats.shield}</span>
+              <span class="badge danger">× Bolong: ${wStats.miss}</span>
+            </div>
+          </div>
+        </div>
+        <div class="bar-track"><div class="bar-fill ${wStats.shieldZone}" style="width:${shieldBarPct}%"></div></div>
+        <div class="small muted mt-1">Aturan anti-malas: maks. 2 Shield/baris/mgg & jangan 2 hari beruntun di baris yang sama.</div>
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Aksi Penting Harian (${active.length})</div>
+          <button class="pill-btn sm primary" data-action="add-act">+ Tambah Aksi</button>
+        </div>
+        ${isSunday ? '<div class="banner info"><div class="banner-body"><div class="banner-desc">Hari Minggu dihitung sebagai hari libur/rekap (tidak masuk pembagi 6 hari kerja). Centang jika ingin latihan ringan, dan selesaikan 3 Cek Mingguan di bawah.</div></div></div>' : ''}
+        ${actionsHtml || '<div class="muted small">Belum ada aksi aktif. Ketuk + Tambah Aksi.</div>'}
+        ${inactiveHtml}
+      </div>
+
+      <!-- WEEKLY CHECKS -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">3 Cek Mingguan (Anti-Lupa)</div>
+          <span class="badge">${escapeHtml(wMeta.range)}</span>
+        </div>
+        ${wChecksHtml}
+      </div>
+    `;
+  }
+
+  function renderGrid() {
+    const wMeta = getWeekMeta(gridWeekStart);
+    const wStats = getWeekStats(gridWeekStart);
+    const active = getActiveActions();
+    const days = wStats.days;
+
+    const headCols = days.map(d => {
+      const dd = parseDateStr(d);
+      return `<th style="text-align:center">${DAY_NAMES[dd.getDay()]}<br><span style="font-weight:400;font-size:10px">${dd.getDate()}/${dd.getMonth() + 1}</span></th>`;
+    }).join('');
+
+    const rowsHtml = active.map(a => {
+      const cells = days.map(d => {
+        const st = (state.dailyStatus[d] || {})[a.id] || '';
+        const lbl = st === 'full' ? '✓' : st === 'shield' ? '2' : st === 'miss' ? '×' : '·';
+        return `<td style="text-align:center"><button class="g-cell ${st}" data-action="cycle-grid" data-id="${escapeHtml(a.id)}" data-date="${escapeHtml(d)}" aria-label="${escapeHtml(a.title)} ${d}">${lbl}</button></td>`;
+      }).join('');
+      const rAlert = wStats.rowAlerts[a.id];
+      return `<tr>
+        <td style="min-width:140px">
+          <div style="font-weight:700;font-size:12px">${escapeHtml(a.title)}</div>
+          <div class="small muted">${escapeHtml(a.category)} ${rAlert ? `<span class="danger-txt">· ${rAlert.consecShield ? '2× beruntun!' : rAlert.shieldCount + ' Shield'}</span>` : ''}</div>
+        </td>
+        ${cells}
+      </tr>`;
+    }).join('');
+
+    return `
+      <div class="date-bar">
+        <button class="pill-btn sm" data-action="shift-grid-week" data-delta="-7">◀ Mgg</button>
+        <div class="date-center">
+          <div class="date-main">${escapeHtml(wMeta.label)}</div>
+          <div class="date-sub">${escapeHtml(wMeta.range)}</div>
+        </div>
+        <button class="pill-btn sm" data-action="shift-grid-week" data-delta="7">Mgg ▶</button>
+      </div>
+
+      <div class="card">
+        <div class="grid-4">
+          <div class="kpi"><div class="kpi-label">Skor Mingguan</div><div class="kpi-val ${wStats.pct >= 85 ? 'ok-txt' : ''}">${wStats.pct}%</div><div class="kpi-note">${wStats.scored}/${wStats.totalSlots} slot</div></div>
+          <div class="kpi"><div class="kpi-label">Target Lulus 85%</div><div class="kpi-val">${wStats.target85}</div><div class="kpi-note">Maks. bolong ${wStats.totalSlots - wStats.target85}</div></div>
+          <div class="kpi"><div class="kpi-label">Shield [2]</div><div class="kpi-val ${wStats.shieldZone}-txt">${wStats.shield}/${wStats.yellowMax}</div><div class="kpi-note">${wStats.shieldLabel}</div></div>
+          <div class="kpi"><div class="kpi-label">Penuh / Bolong</div><div class="kpi-val">${wStats.full} / <span class="danger-txt">${wStats.miss}</span></div><div class="kpi-note">6 hari kerja (Sen–Sab)</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Ketuk Sel untuk Putar Status</div>
+          <div class="btn-row small muted"><span>✓ Penuh</span><span>· 2 Shield</span><span>· × Bolong</span></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Aksi Aktif (${active.length})</th>${headCols}</tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="card-title">Grafik Ritme Harian (${escapeHtml(wMeta.short)})</div></div>
+        ${svgWeekScoreBars()}
+      </div>
+    `;
+  }
+
+  function renderStandup() {
+    const premisCnt = state.standupNotes.filter(n => n.status === 'premis').length;
+    const drafCnt = state.standupNotes.filter(n => n.status === 'draf').length;
+    const ujiCnt = state.standupNotes.filter(n => n.status === 'uji').length;
+    const lulusItems = state.standupNotes.filter(n => n.status === 'lulus');
+    const lulusSec = lulusItems.reduce((s, n) => s + posNum(n.durationSec), 0);
+    const cleanPct = Math.min(100, Math.round((lulusSec / 360) * 100));
+
+    const filtered = state.standupNotes
+      .filter(n => standupFilter === 'all' || n.status === standupFilter)
+      .filter(n => !standupSearch || (n.title + ' ' + n.angle).toLowerCase().includes(standupSearch.toLowerCase()))
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    const editNote = editingStandupId ? state.standupNotes.find(n => n.id === editingStandupId) : null;
+
+    return `
+      <div class="card">
+        <div class="grid-4">
+          <div class="kpi"><div class="kpi-label">Clean Lulus</div><div class="kpi-val ok-txt">${(lulusSec / 60).toFixed(1)} mnt</div><div class="kpi-note">${lulusSec} / 360 dtk (${cleanPct}%)</div></div>
+          <div class="kpi"><div class="kpi-label">Open Mic</div><div class="kpi-val accent-txt">${state.openMics.length} / 6</div><div class="kpi-note">Target 2×/bulan</div></div>
+          <div class="kpi"><div class="kpi-label">Bank Premis / Draf</div><div class="kpi-val">${premisCnt} / ${drafCnt}</div><div class="kpi-note">Uji: ${ujiCnt} materi</div></div>
+          <div class="kpi"><div class="kpi-label">Status Lulus</div><div class="kpi-val">${lulusItems.length}</div><div class="kpi-note">Siap set 5–7 mnt</div></div>
+        </div>
+        <div class="bar-track mt-2"><div class="bar-fill ok" style="width:${cleanPct}%"></div></div>
+      </div>
+
+      <!-- TIMER -->
+      <div class="card">
+        <div class="card-head"><div class="card-title">Timer Latihan (<span id="timer-label-txt">${escapeHtml(timerLabel)}</span>)</div></div>
+        <div class="timer-box">
+          <div class="timer-val" id="timer-display">45:00</div>
+          <div class="timer-presets">
+            <button class="pill-btn sm" data-action="timer-preset" data-sec="2700" data-label="Nulis 45 mnt">45 mnt Nulis</button>
+            <button class="pill-btn sm" data-action="timer-preset" data-sec="300" data-label="Anti-Buntu 5 mnt">5 mnt Buntu</button>
+            <button class="pill-btn sm" data-action="timer-preset" data-sec="600" data-label="Deadpan 10 mnt">10 mnt Deadpan</button>
+            <button class="pill-btn sm warn" data-action="timer-preset" data-sec="120" data-label="Shield 2 mnt">2 mnt Shield</button>
+          </div>
+          <div class="btn-row" style="justify-content:center">
+            <button class="pill-btn primary" data-action="timer-toggle" id="timer-toggle-btn">${timerRunning ? 'Jeda' : 'Mulai'}</button>
+            <button class="pill-btn" data-action="timer-reset">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORM MATERI -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">${editNote ? 'Edit Materi Stand-Up' : 'Tambah Premis / Materi'}</div>
+          ${editNote ? '<button class="pill-btn sm" data-action="cancel-edit-su">Batal</button>' : ''}
+        </div>
+        <form id="form-standup">
+          <div class="form-group">
+            <label for="su-title">Judul / Kalimat Premis</label>
+            <input id="su-title" required placeholder="Contoh: Penumpang malam minta antar es cendol..." value="${escapeHtml(editNote ? editNote.title : '')}">
+          </div>
+          <div class="form-group">
+            <label for="su-angle">Catatan / Angle Deadpan / Punchline</label>
+            <textarea id="su-angle" placeholder="Tulis datar apa adanya — kenapa terasa absurd?">${escapeHtml(editNote ? editNote.angle : '')}</textarea>
+          </div>
+          <div class="form-row">
+            <div>
+              <label for="su-status">Status Pipeline</label>
+              <select id="su-status">
+                ${['premis', 'draf', 'uji', 'lulus'].map(s => `<option value="${s}" ${(editNote ? editNote.status : 'premis') === s ? 'selected' : ''}>${s.toUpperCase()}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label for="su-dur">Durasi (detik)</label>
+              <input id="su-dur" type="number" min="0" inputmode="numeric" value="${editNote ? editNote.durationSec : 0}">
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label for="su-date">Tanggal</label>
+              <input id="su-date" type="date" value="${editNote ? editNote.date : selectedDate}">
+            </div>
+            <div style="display:flex;align-items:flex-end">
+              <button type="submit" class="pill-btn primary" style="width:100%">${editNote ? 'Simpan Perubahan' : '+ Simpan Materi'}</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- LIST MATERI -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Pipeline Materi (${filtered.length})</div>
+        </div>
+        <div class="form-row">
+          <select id="su-filter">
+            <option value="all" ${standupFilter === 'all' ? 'selected' : ''}>Semua Status</option>
+            <option value="premis" ${standupFilter === 'premis' ? 'selected' : ''}>Premis</option>
+            <option value="draf" ${standupFilter === 'draf' ? 'selected' : ''}>Draf</option>
+            <option value="uji" ${standupFilter === 'uji' ? 'selected' : ''}>Uji</option>
+            <option value="lulus" ${standupFilter === 'lulus' ? 'selected' : ''}>Lulus</option>
+          </select>
+          <input id="su-search" placeholder="Cari kata kunci..." value="${escapeHtml(standupSearch)}">
+        </div>
+        ${filtered.length === 0 ? '<div class="small muted">Belum ada materi. Catat minimal 1 kata kunci saat tunggu resto >3 mnt!</div>' :
+          filtered.map(n => {
+            const bCls = n.status === 'lulus' ? 'ok' : n.status === 'uji' ? 'accent' : n.status === 'draf' ? 'info' : 'warn';
+            return `<div class="list-item">
+              <div class="row-between">
+                <div style="min-width:0;flex:1">
+                  <div class="btn-row" style="gap:5px">
+                    <span class="badge ${bCls}">${n.status.toUpperCase()}</span>
+                    <span class="small muted">${formatDateId(n.date)}</span>
+                    ${n.durationSec > 0 ? `<span class="badge">${n.durationSec} dtk</span>` : ''}
+                  </div>
+                  <div style="font-weight:700;margin-top:4px">${escapeHtml(n.title)}</div>
+                  ${n.angle ? `<div class="small muted mt-1">${escapeHtml(n.angle)}</div>` : ''}
+                </div>
+                <div class="action-crud">
+                  <button class="mini-icon" data-action="edit-su" data-id="${escapeHtml(n.id)}" title="Edit">✎</button>
+                  <button class="mini-icon" data-action="del-su" data-id="${escapeHtml(n.id)}" title="Hapus">✕</button>
+                </div>
+              </div>
+            </div>`;
+          }).join('')}
+      </div>
+
+      <!-- OPEN MIC LOG -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Log Open Mic (${state.openMics.length})</div>
+          <button class="pill-btn sm primary" data-action="open-om-modal">+ Log Open Mic</button>
+        </div>
+        ${state.openMics.length === 0 ? '<div class="small muted">Belum ada sesi open mic tercatat. Jangan lupa rekam audio saku & tandai bensin [OM]!</div>' :
+          state.openMics.slice().sort((a, b) => b.date.localeCompare(a.date)).map(m => `
+            <div class="list-item">
+              <div class="row-between">
+                <div>
+                  <strong>${escapeHtml(m.venue)}</strong>
+                  <div class="small muted">${formatDateId(m.date)} · ${m.durationSec} dtk · Audio: ${m.recorded ? 'Ya' : 'Tidak'} · Bensin [OM]: ${rp(m.bensinOm)}</div>
+                  ${m.notes ? `<div class="small mt-1">${escapeHtml(m.notes)}</div>` : ''}
+                </div>
+                <button class="mini-icon" data-action="del-om" data-id="${escapeHtml(m.id)}">✕</button>
+              </div>
+            </div>`).join('')}
+      </div>
+    `;
+  }
+
+  function renderKas() {
+    const acc = computeAccounting();
+    const editLog = editingCashId ? state.cashLogs.find(c => c.id === editingCashId) : null;
+    const logs = state.cashLogs.slice().sort((a, b) => b.date.localeCompare(a.date));
+    const last3 = logs.slice(0, 3);
+    const in3 = last3.reduce((s, c) => s + posNum(c.sfIncome) + posNum(c.jastipIncome), 0);
+    const out3 = last3.reduce((s, c) => s + posNum(c.bensinNarik) + posNum(c.bensinOm) + posNum(c.pribadi), 0);
+    const surp3 = in3 - out3;
+
+    return `
+      <div class="card">
+        <div class="grid-3">
+          <div class="kpi">
+            <div class="kpi-label">Modal Kerja [D] vs [M]</div>
+            <div class="kpi-val ${acc.modalSafe ? 'ok-txt' : 'danger-txt'}">${rp(acc.D_active)}</div>
+            <div class="kpi-note">Wajib utuh: ${rp(acc.M)} ${acc.modalSafe ? '(Aman)' : '(Lampu Merah <90%!)'}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Siklus 3 Log Terakhir</div>
+            <div class="kpi-val ${surp3 >= 0 ? 'ok-txt' : 'danger-txt'}">${rp(surp3, true)}</div>
+            <div class="kpi-note">Masuk ${rp(in3)} − Keluar ${rp(out3)}</div>
+          </div>
+          <div class="kpi" style="grid-column: span 2 / span 2;">
+            <div class="kpi-label">Patokan Tengah Shift (18.00 WIB)</div>
+            <div class="small muted mt-1">&lt;25rb = <strong>T1</strong> (maks 30rb) · 25–45rb = <strong>T2</strong> (maks 45rb) · 45–60rb = <strong>T3</strong> (maks 55rb) · &gt;60rb = <strong>T4</strong> (plafon mati 65rb)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORM KAS -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">${editLog ? 'Edit Kas Harian' : 'Catat Kas Harian'}</div>
+          ${editLog ? '<button class="pill-btn sm" data-action="cancel-edit-cash">Batal</button>' : ''}
+        </div>
+        <form id="form-cash">
+          <div class="form-row">
+            <div><label for="c-date">Tanggal</label><input id="c-date" type="date" required value="${editLog ? editLog.date : selectedDate}"></div>
+            <div><label for="c-orders">Jumlah Order SF</label><input id="c-orders" type="number" min="0" inputmode="numeric" value="${editLog ? editLog.orders : ''}" placeholder="0"></div>
+          </div>
+          <div class="form-row">
+            <div><label for="c-sf">Masuk ShopeeFood (Rp)</label><input id="c-sf" type="number" min="0" inputmode="numeric" value="${editLog ? editLog.sfIncome : ''}" placeholder="0"></div>
+            <div><label for="c-jastip">Masuk Jastip / Tip (Rp)</label><input id="c-jastip" type="number" min="0" inputmode="numeric" value="${editLog ? editLog.jastipIncome : ''}" placeholder="0"></div>
+          </div>
+
+          <!-- LIVE TIER PREVIEW -->
+          <div id="tier-preview" class="banner info"></div>
+
+          <div class="form-row">
+            <div><label for="c-bensin">Bensin Narik (Rp)</label><input id="c-bensin" type="number" min="0" inputmode="numeric" value="${editLog ? editLog.bensinNarik : ''}" placeholder="0"></div>
+            <div><label for="c-pribadi">Pribadi & Makan (Rp)</label><input id="c-pribadi" type="number" min="0" inputmode="numeric" value="${editLog ? editLog.pribadi : ''}" placeholder="0"></div>
+          </div>
+          <div class="form-row">
+            <div><label for="c-om">Bensin [OM] Komedi (Rp)</label><input id="c-om" type="number" min="0" inputmode="numeric" value="${editLog ? editLog.bensinOm : ''}" placeholder="0"></div>
+            <div>
+              <label for="c-setor">Setor Celengan (Rp) <button type="button" class="accent-txt" style="font-weight:700;text-decoration:underline;margin-left:4px" data-action="suggest-setor">Auto 1rb/order</button></label>
+              <input id="c-setor" type="number" min="0" inputmode="numeric" value="${editLog ? editLog.setor : ''}" placeholder="0">
+            </div>
+          </div>
+          <div class="form-group"><label for="c-note">Catatan (opsional)</label><input id="c-note" value="${escapeHtml(editLog ? editLog.note : '')}" placeholder="Mis. hujan sore, isi bensin untuk 2 hari..."></div>
+          <button type="submit" class="pill-btn primary" style="width:100%">${editLog ? 'Simpan Perubahan Kas' : '+ Simpan Kas Harian'}</button>
+        </form>
+      </div>
+
+      <!-- CHART -->
+      <div class="card">
+        <div class="card-head"><div class="card-title">Masuk vs Keluar (7 Hari Terakhir)</div></div>
+        ${svgCashChart()}
+      </div>
+
+      <!-- KALKULATOR ALOKASI HARIAN 35/35/10/10/5/5 -->
+      <details class="acc">
+        <summary><span>Kalkulator Alokasi Harian (35 / 35 / 10 / 10 / 5 / 5)</span><span class="small muted">Buka</span></summary>
+        <div class="form-row mt-2">
+          <div><label for="alloc-in">Nominal Pendapatan (Rp)</label><input id="alloc-in" type="number" inputmode="numeric" value="100000"></div>
+          <div style="display:flex;align-items:flex-end"><button class="pill-btn ok" style="width:100%" data-action="copy-alloc">Salin ke WA</button></div>
+        </div>
+        <div id="alloc-out" class="small"></div>
+      </details>
+
+      <!-- LOG TABLE -->
+      <div class="card">
+        <div class="card-head"><div class="card-title">Riwayat Kas (${logs.length} hari)</div></div>
+        ${logs.length === 0 ? '<div class="small muted">Belum ada catatan kas harian.</div>' :
+          logs.map(c => {
+            const inc = posNum(c.sfIncome) + posNum(c.jastipIncome);
+            const ops = posNum(c.bensinNarik) + posNum(c.pribadi);
+            const outAll = ops + posNum(c.bensinOm);
+            const net = inc - outAll;
+            const tier = getTier(inc);
+            const over = ops > tier.cap;
+            return `<div class="list-item">
+              <div class="row-between">
+                <div>
+                  <div class="btn-row" style="gap:5px">
+                    <strong>${formatDateId(c.date)}</strong>
+                    <span class="badge ${tier.cls}">${tier.code} · maks ${rp(tier.cap)}</span>
+                    ${over ? '<span class="badge danger">Lewat Tier!</span>' : ''}
+                  </div>
+                  <div class="small mt-1">Masuk: <strong>${rp(inc)}</strong> (${c.orders} ord · SF ${rp(c.sfIncome)} · Jastip ${rp(c.jastipIncome)})</div>
+                  <div class="small muted">Bensin: ${rp(c.bensinNarik)} | Pribadi: ${rp(c.pribadi)} | [OM]: ${rp(c.bensinOm)} | Setor: ${rp(c.setor)}</div>
+                  <div class="small mt-1">Arus Kas Riil: <strong class="${net >= 0 ? 'ok-txt' : 'danger-txt'}">${rp(net, true)}</strong>${c.note ? ` · ${escapeHtml(c.note)}` : ''}</div>
+                </div>
+                <div class="action-crud">
+                  <button class="mini-icon" data-action="edit-cash" data-id="${escapeHtml(c.id)}" title="Edit">✎</button>
+                  <button class="mini-icon" data-action="del-cash" data-id="${escapeHtml(c.id)}" title="Hapus">✕</button>
+                </div>
+              </div>
+            </div>`;
+          }).join('')}
+      </div>
+    `;
+  }
+
+  function renderModalTab() {
+    const a = computeAccounting();
+    const p1 = Math.max(0, Math.min(100, a.pct1));
+    const p2 = Math.max(0, Math.min(100, a.pct2));
+
+    return `
+      <!-- HASIL BERSIH MURNI -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Hasil Bersih Murni (Anti Dobel-Hitung)</div>
+          <span class="badge ${a.hasilBersih >= 0 ? 'ok' : 'danger'}">${a.hasilBersih >= 0 ? 'Positif' : 'Defisit'}</span>
+        </div>
+        <div class="kpi" style="text-align:center;margin-bottom:10px;border-color:${a.hasilBersih >= 0 ? 'var(--ok)' : 'var(--danger)'}">
+          <div class="kpi-label">(D Kas Kerja + E Celengan) − M Modal Wajib Utuh − F PayLater</div>
+          <div class="kpi-val ${a.hasilBersih >= 0 ? 'ok-txt' : 'danger-txt'}" style="font-size:24px">${rp(a.hasilBersih, true)}</div>
+          <div class="kpi-note">Total uang fisik saat ini: <strong>${rp(a.totalFisik)}</strong></div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="row-between small"><strong>Tahap 1 · Rp 1.000.000</strong><span>${a.pct1.toFixed(1)}%</span></div>
+            <div class="bar-track mt-1"><div class="bar-fill ${p1 >= 100 ? 'ok' : ''}" style="width:${p1}%"></div></div>
+            <div class="small muted mt-1">Wajib fisik: <strong>${rp(a.wajibFisik1)}</strong></div>
+          </div>
+          <div>
+            <div class="row-between small"><strong>Tahap 2 · Rp 5.000.000</strong><span>${a.pct2.toFixed(1)}%</span></div>
+            <div class="bar-track mt-1"><div class="bar-fill ${p2 >= 100 ? 'ok' : ''}" style="width:${p2}%"></div></div>
+            <div class="small muted mt-1">Wajib fisik: <strong>${rp(a.wajibFisik2)}</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL AWAL / TAMBAHAN / DITARIK -->
+      <div class="card">
+        <div class="card-head"><div class="card-title">Modal Kerja Terpisah [A, B, C → M]</div><span class="badge accent">M = ${rp(a.M)}</span></div>
+        <div class="form-row">
+          <div><label for="m-awal">[A] Modal Awal (Rp)</label><input id="m-awal" type="number" min="0" inputmode="numeric" value="${posNum(state.modalAwal)}"></div>
+          <div><label for="m-cel-awal">Saldo Awal Celengan (Rp)</label><input id="m-cel-awal" type="number" min="0" inputmode="numeric" value="${posNum(state.celenganAwal)}"></div>
+        </div>
+        <button class="pill-btn primary sm mb-2" data-action="save-modal-base">Simpan Modal Awal & Saldo Celengan</button>
+
+        <div class="form-row mt-2">
+          <div class="kpi"><div class="kpi-label">[B] + Tambahan Modal</div><div class="kpi-val">${rp(a.B)}</div></div>
+          <div class="kpi"><div class="kpi-label">[C] − Modal Ditarik</div><div class="kpi-val">${rp(a.C)}</div></div>
+        </div>
+        <div class="btn-row mt-2">
+          <button class="pill-btn sm ok" data-action="open-cap-modal" data-kind="add">+ Tambahan Modal</button>
+          <button class="pill-btn sm warn" data-action="open-cap-modal" data-kind="wd">− Tarik Kembali Modal</button>
+        </div>
+
+        ${state.capitalAdditions.length > 0 ? `<div class="mt-2 small"><strong>Riwayat Tambahan Modal:</strong>${state.capitalAdditions.map(x => `<div class="row-between mt-1"><span>${formatDateId(x.date, false)} · ${rp(x.amount)} ${x.note ? '(' + escapeHtml(x.note) + ')' : ''}</span><button class="mini-icon" data-action="del-cap" data-kind="add" data-id="${escapeHtml(x.id)}">✕</button></div>`).join('')}</div>` : ''}
+        ${state.capitalWithdrawals.length > 0 ? `<div class="mt-2 small"><strong>Riwayat Modal Ditarik:</strong>${state.capitalWithdrawals.map(x => `<div class="row-between mt-1"><span>${formatDateId(x.date, false)} · ${rp(x.amount)} ${x.note ? '(' + escapeHtml(x.note) + ')' : ''}</span><button class="mini-icon" data-action="del-cap" data-kind="wd" data-id="${escapeHtml(x.id)}">✕</button></div>`).join('')}</div>` : ''}
+      </div>
+
+      <!-- CEK FISIK [D] & REKONSILIASI -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Kas Kerja Akhir [D] & Rekonsiliasi</div>
+          <button class="pill-btn sm" data-action="toggle-kas-mode">${state.kasMode === 'manual' ? 'Mode: Cek Fisik' : 'Mode: Kalkulasi'}</button>
+        </div>
+        <div class="grid-2 mb-2">
+          <div class="kpi"><div class="kpi-label">Kalkulasi Otomatis</div><div class="kpi-val">${rp(a.D_auto)}</div><div class="kpi-note">M + Arus Kas (${rp(a.totalArusKasAll, true)}) − Setor (${rp(a.totalSetorAll)}) − Cicil Kas (${rp(a.paylaterPaidFromKas)})</div></div>
+          <div class="kpi"><div class="kpi-label">Cek Fisik (Tunai + ShopeePay)</div><div class="kpi-val">${rp(a.D_manual)}</div><div class="kpi-note">Selisih vs kalkulasi: <strong class="${a.discrepancy === 0 ? 'ok-txt' : 'warn-txt'}">${rp(a.discrepancy, true)}</strong></div></div>
+        </div>
+        <div class="form-row">
+          <div><label for="f-tunai">Uang Tunai Kerja (Rp)</label><input id="f-tunai" type="number" min="0" inputmode="numeric" value="${posNum(state.kasFisikTunai)}"></div>
+          <div><label for="f-shopee">Saldo ShopeePay Kerja (Rp)</label><input id="f-shopee" type="number" min="0" inputmode="numeric" value="${posNum(state.kasFisikShopee)}"></div>
+        </div>
+        <button class="pill-btn sm ok" data-action="save-fisik">Simpan Cek Fisik</button>
+      </div>
+
+      <!-- PAYLATER -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Utang PayLater [F] · ${a.F > 0 ? '−' + rp(a.F) : 'Rp 0'}</div>
+          <button class="pill-btn sm primary" data-action="open-pl-modal">+ Tambah Tagihan</button>
+        </div>
+        <div class="small muted mb-2">Setiap cicilan yang dicentang <strong>Potong dari Kas Kerja [D]</strong> otomatis mengurangi [D] dan [F] sekaligus sehingga tidak pernah dobel-hitung!</div>
+        ${state.paylaters.length === 0 ? '<div class="small muted">Tidak ada tagihan PayLater tercatat.</div>' :
+          state.paylaters.map(p => {
+            const paid = (p.payments || []).reduce((s, py) => s + posNum(py.amount), 0);
+            const sisa = Math.max(0, posNum(p.totalAmount) - paid);
+            const pct = p.totalAmount > 0 ? Math.min(100, Math.round((paid / p.totalAmount) * 100)) : 100;
+            return `<div class="list-item">
+              <div class="row-between">
+                <div style="flex:1;min-width:180px">
+                  <div class="btn-row" style="gap:5px">
+                    <strong>${escapeHtml(p.name)}</strong>
+                    <span class="badge ${sisa === 0 ? 'ok' : 'danger'}">${sisa === 0 ? 'LUNAS' : 'Sisa ' + rp(sisa)}</span>
+                  </div>
+                  <div class="small muted mt-1">Total ${rp(p.totalAmount)} · Terbayar ${rp(paid)} (${pct}%)${p.dueDate ? ' · Jatuh tempo: ' + formatDateId(p.dueDate) : ''}</div>
+                  <div class="bar-track mt-1"><div class="bar-fill ${sisa === 0 ? 'ok' : 'warn'}" style="width:${pct}%"></div></div>
+                </div>
+                <div class="btn-row">
+                  ${sisa > 0 ? `<button class="pill-btn sm ok" data-action="open-pay-pl" data-id="${escapeHtml(p.id)}">Bayar</button>` : ''}
+                  <button class="mini-icon" data-action="del-pl" data-id="${escapeHtml(p.id)}" title="Hapus">✕</button>
+                </div>
+              </div>
+              ${(p.payments || []).length > 0 ? `<div class="small muted mt-2">Riwayat bayar: ${(p.payments || []).map(py => `${formatDateId(py.date, false)} ${rp(py.amount)}${py.deductKas !== false ? ' [potong kas]' : ' [luar kas]'}`).join(' · ')}</div>` : ''}
+            </div>`;
+          }).join('')}
+      </div>
+    `;
+  }
+
+  function renderReport() {
+    const rText = buildReportText(reportPeriod);
+    const lastB = state.lastBackupAt ? new Date(state.lastBackupAt) : null;
+    const daysSinceBackup = lastB ? Math.floor((Date.now() - lastB.getTime()) / 86400000) : null;
+    const bStatus = !lastB
+      ? { cls: 'warn', txt: 'Belum pernah backup JSON — simpan salinan pertama ke Google Drive!' }
+      : daysSinceBackup > 7
+        ? { cls: 'danger', txt: `Backup terakhir ${daysSinceBackup} hari lalu (${formatDateId(toDateStr(lastB))}) — waktunya backup ke Drive!` }
+        : { cls: 'ok', txt: `Backup aman (${daysSinceBackup === 0 ? 'hari ini' : daysSinceBackup + ' hari lalu'})` };
+
+    return `
+      <!-- BACKUP BANNER -->
+      <div class="banner ${bStatus.cls}">
+        <div class="banner-body">
+          <div class="banner-title">Backup Google Drive (Opsi 3)</div>
+          <div class="banner-desc">${escapeHtml(bStatus.txt)}</div>
+        </div>
+        <button class="pill-btn sm ok" data-action="export-json">Ekspor JSON</button>
+      </div>
+
+      <!-- REPORT -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Laporan Evaluasi (Siap Kirim)</div>
+          <select id="report-period" style="width:auto;min-width:170px;padding:6px 10px">
+            <option value="all" ${reportPeriod === 'all' ? 'selected' : ''}>Seluruh Data (Pra-Sprint)</option>
+            <option value="7d" ${reportPeriod === '7d' ? 'selected' : ''}>7 Hari Terakhir</option>
+            <option value="sprint" ${reportPeriod === 'sprint' ? 'selected' : ''}>Sprint (mulai 1 Jan 2027)</option>
+            <option value="month" ${reportPeriod === 'month' ? 'selected' : ''}>Bulan Ini</option>
+          </select>
+        </div>
+        <pre class="report-pre" id="report-pre">${escapeHtml(rText)}</pre>
+        <div class="btn-row mt-2">
+          <button class="pill-btn primary" data-action="copy-report">Salin Laporan</button>
+          <button class="pill-btn" data-action="export-csv">Ekspor CSV Kas</button>
+        </div>
+      </div>
+
+      <!-- DATA BACKUP & TOOLS -->
+      <div class="card">
+        <div class="card-head"><div class="card-title">Cadangan, Pulihkan & Keamanan Data</div></div>
+        <div class="btn-row">
+          <button class="pill-btn ok" data-action="export-json">Ekspor JSON (Backup)</button>
+          <button class="pill-btn" data-action="trigger-import">Impor JSON (Pulihkan)</button>
+          <button class="pill-btn" data-action="open-undo">Undo (${loadUndo().length}/5)</button>
+          <button class="pill-btn danger" data-action="reset-all">Reset Kosong</button>
+        </div>
+        <div class="small muted mt-2">Semua data tersimpan lokal di browser HP (key: <code>atomic_habits_sprint12_v1</code>). Jangan hapus data browser sebelum Ekspor JSON ke Google Drive!</div>
+      </div>
+
+      <!-- DEPLOY & DRIVE GUIDE -->
+      <details class="acc">
+        <summary><span>Panduan Singkat Hosting & Backup Drive (Anti ERR_FILE_NOT_FOUND)</span><span class="small muted">Buka</span></summary>
+        <div class="small" style="line-height:1.6">
+          <p><strong>1. Hosting gratis di HP (GitHub Pages):</strong> Buat repo Public kosong (tanpa data pribadi) → <em>Add file → Upload files</em> → unggah <code>index.html</code>, <code>manifest.json</code>, <code>sw.js</code>, <code>icon-192.png</code>, <code>icon-512.png</code> → <em>Settings → Pages → Branch: main / (root) → Save</em>.</p>
+          <p><strong>2. Pasang di beranda HP:</strong> Buka tautan <code>https://...</code> sekali saat ada kuota sampai titik status hijau <strong>Offline</strong> → ketuk <strong>Pasang</strong> (atau menu ⋮ Chrome → Tambahkan ke layar utama).</p>
+          <p><strong>3. Pindah data lama:</strong> Jika punya file JSON dari versi lama (<code>content://</code>), tekan <strong>Impor JSON</strong> di atas.</p>
+          <p><strong>4. Rutinitas Minggu 15 menit:</strong> Tekan <strong>Ekspor JSON</strong> → simpan file <code>sprint12-backup-YYYY-MM-DD.json</code> ke folder Google Drive milikmu.</p>
+        </div>
+      </details>
+    `;
+  }
+
+  // ====== LIVE TIER PREVIEW ======
+  function updateTierLivePreview() {
+    const el = $('#tier-preview');
+    if (!el) return;
+    const sf = posNum($('#c-sf')?.value);
+    const jas = posNum($('#c-jastip')?.value);
+    const ben = posNum($('#c-bensin')?.value);
+    const pri = posNum($('#c-pribadi')?.value);
+    const om = posNum($('#c-om')?.value);
+    const inc = sf + jas;
+    const ops = ben + pri;
+    const net = inc - ops - om;
+    const t = getTier(inc);
+    const over = ops > t.cap;
+    el.className = `banner ${over ? 'danger' : t.cls === 'danger' ? 'warn' : 'ok'}`;
+    el.innerHTML = `<div class="banner-body">
+      <div class="banner-title">${t.code} · ${t.name} — Plafon Ops ${rp(t.cap)} (Bensin ${rp(t.bensin)} | Pribadi ${rp(t.pribadi)})</div>
+      <div class="banner-desc">Masuk: <strong>${rp(inc)}</strong> | Ops (Bensin+Pribadi): <strong>${rp(ops)}</strong> ${over ? `<strong class="danger-txt">(lewat ${rp(ops - t.cap)}!)</strong>` : `(sisa ruang ${rp(t.cap - ops)})`} | Arus Kas Riil: <strong>${rp(net, true)}</strong><br><span class="muted">${t.tip}</span></div>
+    </div>`;
+  }
+
+  function updateAllocCalc() {
+    const el = $('#alloc-out');
+    if (!el) return;
+    const inc = posNum($('#alloc-in')?.value);
+    const items = [
+      ['Cicilan Motor & Bank (35%)', 0.35],
+      ['Kebutuhan Pokok Dapur (35%)', 0.35],
+      ['Bensin & Kuota Operasional (10%)', 0.10],
+      ['Dana Darurat & Servis Motor (10%)', 0.10],
+      ['Upgrade Diri & Skill (5%)', 0.05],
+      ['Pake Bebas (5%)', 0.05]
+    ];
+    el.innerHTML = items.map(([lbl, pct]) => `<div class="row-between" style="padding:3px 0;border-bottom:1px solid var(--border)"><span>${lbl}</span><strong>${rp(Math.round(inc * pct))}</strong></div>`).join('');
+  }
+
+  // ====== TIMER ======
+  function formatClock(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
+  }
+  function updateTimerDisplay() {
+    const disp = $('#timer-display');
+    const lbl = $('#timer-label-txt');
+    const btn = $('#timer-toggle-btn');
+    if (lbl) lbl.textContent = timerLabel;
+    if (btn) btn.textContent = timerRunning ? 'Jeda' : 'Mulai';
+    if (disp) {
+      const rem = timerRunning ? Math.max(0, Math.ceil((timerEndMs - Date.now()) / 1000)) : timerRemainingSec;
+      disp.textContent = formatClock(rem);
+    }
+  }
+  function startTimerTick() {
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      if (!timerRunning) { clearInterval(timerInterval); return; }
+      const rem = Math.max(0, Math.ceil((timerEndMs - Date.now()) / 1000));
+      timerRemainingSec = rem;
+      updateTimerDisplay();
+      if (rem <= 0) {
+        timerRunning = false;
+        clearInterval(timerInterval);
+        updateTimerDisplay();
+        showToast(`Timer selesai: ${timerLabel}!`);
+      }
+    }, 300);
+  }
+
+  // ====== MODALS ======
+  function closeModal() { $('#modal-root').innerHTML = ''; }
+  function openModal(title, bodyHtml) {
+    $('#modal-root').innerHTML = `<div class="modal-backdrop" data-action="backdrop-close">
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <div class="modal-title">${escapeHtml(title)}</div>
+          <button class="mini-icon" data-action="close-modal" aria-label="Tutup">✕</button>
+        </div>
+        ${bodyHtml}
+      </div>
+    </div>`;
+  }
+
+  function openWoopModal() {
+    openModal('Kartu WOOP Darurat', `
+      <div class="woop-grid">
+        <div class="woop-box"><strong>1. Hujan Deras</strong>Tunda on-bid jika banjir &gt;½ ban. Neduh &gt;10 mnt = ketik 1 premis. Order sedikit tetap setor (mis. 4 ord = Rp 4rb).</div>
+        <div class="woop-box"><strong>2. Order Sepi (&gt;15 mnt)</strong>Parkir teduh & matikan mesin (dilarang muter buang bensin). Bosan = minum air bekal. Jam 18.00 repost 1 status WA.</div>
+        <div class="woop-box"><strong>3. Buntu Nulis (09.30 WIB)</strong>Haram scroll medsos. Wajib duduk 5 mnt dulu & tulis 1 kejadian nyebelin apa adanya. Mentok → Shield [2] (rapikan 1 kalimat).</div>
+        <div class="woop-box"><strong>4. Pulang 01.00 Weekend</strong>Stop arah jauh jam 00.45. WA diri sendiri: <code>SETOR __rb (pagi)</code> (lunas 09.25). Catat 1 baris kas + HP jauh dari kasur.</div>
+        <div class="woop-box" style="border-left-color:var(--warn)"><strong>Filter Anti-Malas Shield [2]</strong>Hijau 0–${getActiveActions().length} | Batas Keras ${Math.round(getActiveActions().length * 6 * 0.25)}/mgg · Maks 2/baris · Jangan 2 hari beruntun!</div>
+      </div>
+      <div class="btn-row mt-3">
+        <button class="pill-btn primary" data-action="copy-woop-wa">Salin Kartu Cepat WA</button>
+        <button class="pill-btn" data-action="close-modal">Tutup</button>
+      </div>
+    `);
+  }
+
+  function openShieldModal(actionId) {
+    const act = state.actions.find(a => a.id === actionId);
+    if (!act) return;
+    const isSetor = Boolean(act.isSetor);
+    const curReason = (state.dailyWoopReason[selectedDate] || {})[actionId] || WOOP_REASONS[0];
+    const existingDebt = state.morningDebts[selectedDate];
+    openModal(`Aktifkan Shield [2]: ${act.title}`, `
+      <div class="small muted mb-2">Versi 2 mnt: <strong>${escapeHtml(act.twoMin || 'Minimum 2 menit')}</strong><br>Pilih pemicu WOOP sah agar Shield tidak berubah jadi alasan malas:</div>
+      <form id="form-shield" data-id="${escapeHtml(actionId)}">
+        <div class="form-group">
+          <label for="sh-reason">Alasan / Kondisi WOOP</label>
+          <select id="sh-reason">${WOOP_REASONS.map(r => `<option value="${escapeHtml(r)}" ${r === curReason ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('')}</select>
+        </div>
+        ${isSetor ? `<div class="form-group">
+          <label for="sh-debt">Nominal Setor yang Ditunda ke 09.25 Besok (Rp)</label>
+          <input id="sh-debt" type="number" min="0" inputmode="numeric" value="${existingDebt ? existingDebt.amount : ''}" placeholder="Misal: 4000 (atau 0 jika kosong)">
+          <div class="small muted mt-1">Otomatis muncul pengingat Utang Setor Pagi sampai kamu tandai lunas besok!</div>
+        </div>` : ''}
+        <div class="btn-row">
+          <button type="submit" class="pill-btn warn" style="flex:1">Simpan Shield [2]</button>
+          <button type="button" class="pill-btn" data-action="close-modal">Batal</button>
+        </div>
+      </form>
+    `);
+  }
+
+  function openActionModal(actionId = null) {
+    editingActionId = actionId;
+    const act = actionId ? state.actions.find(a => a.id === actionId) : null;
+    openModal(act ? 'Edit Aksi' : 'Tambah Aksi Baru', `
+      <form id="form-action">
+        <div class="form-group"><label for="ac-title">Nama Aksi</label><input id="ac-title" required value="${escapeHtml(act ? act.title : '')}" placeholder="Mis. Minum suplemen & air hangat"></div>
+        <div class="form-group">
+          <label for="ac-cat">Jalur / Kategori</label>
+          <select id="ac-cat">${ACTION_CATS.map(c => `<option value="${escapeHtml(c)}" ${(act ? act.category : 'Kesehatan') === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>
+        </div>
+        <div class="form-group"><label for="ac-trig">Pemicu & Jam</label><input id="ac-trig" value="${escapeHtml(act ? act.trigger : '')}" placeholder="Mis. Selesai sarapan / jam 09.00"></div>
+        <div class="form-group"><label for="ac-2m">Versi 2 Menit (Shield [2])</label><input id="ac-2m" value="${escapeHtml(act ? act.twoMin : '')}" placeholder="Mis. Minum 2 teguk air"></div>
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" id="ac-setor" style="width:auto" ${act && act.isSetor ? 'checked' : ''}>
+            <span>Tandai sebagai aksi Setor Rp 1rb (aktifkan fitur Utang Setor Pagi)</span>
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="pill-btn primary" style="flex:1">${act ? 'Simpan Perubahan' : '+ Tambahkan Aksi'}</button>
+          ${act ? `<button type="button" class="pill-btn danger" data-action="del-act" data-id="${escapeHtml(act.id)}">Hapus</button>` : ''}
+        </div>
+      </form>
+    `);
+  }
+
+  function openBossModal() {
+    const weekMon = getMonday(selectedDate);
+    const boss = state.weeklyBoss[weekMon] || { title: '', criteria: '', hpMax: 4, hpDone: 0 };
+    const presetsHtml = BOSS_PRESETS_JAN2027.map((p, i) => `
+      <button type="button" class="list-item" style="width:100%;text-align:left;cursor:pointer" data-action="apply-boss-preset" data-idx="${i}">
+        <div class="small accent-txt"><strong>${escapeHtml(p.label)}</strong></div>
+        <div style="font-weight:700">${escapeHtml(p.title)}</div>
+        <div class="small muted">${escapeHtml(p.criteria)}</div>
+      </button>`).join('');
+    openModal('Atur Boss Mingguan', `
+      <form id="form-boss">
+        <div class="form-group"><label for="bs-title">Nama Boss</label><input id="bs-title" required value="${escapeHtml(boss.title)}" placeholder="Mis. Buka Mesin & Kunci Rem"></div>
+        <div class="form-group"><label for="bs-crit">Syarat Kalah (Output Nyata)</label><textarea id="bs-crit" placeholder="Output nyata minggu ini...">${escapeHtml(boss.criteria)}</textarea></div>
+        <div class="form-row">
+          <div><label for="bs-max">Total HP (target poin)</label><input id="bs-max" type="number" min="1" max="20" value="${boss.hpMax || 4}"></div>
+          <div><label for="bs-done">HP Selesai</label><input id="bs-done" type="number" min="0" max="20" value="${boss.hpDone || 0}"></div>
+        </div>
+        <button type="submit" class="pill-btn primary" style="width:100%">Simpan Boss Minggu Ini</button>
+      </form>
+      <div class="mt-3"><div class="small muted mb-2"><strong>Preset Januari 2027 (ketuk untuk tempel):</strong></div>${presetsHtml}</div>
+    `);
+  }
+
+  function openCapModal(kind) {
+    const isAdd = kind === 'add';
+    openModal(isAdd ? 'Catat Tambahan Modal [B]' : 'Catat Modal Ditarik Kembali [C]', `
+      <form id="form-cap" data-kind="${kind}">
+        <div class="form-row">
+          <div><label for="cap-date">Tanggal</label><input id="cap-date" type="date" value="${selectedDate}" required></div>
+          <div><label for="cap-amt">Nominal (Rp)</label><input id="cap-amt" type="number" min="1" inputmode="numeric" required placeholder="100000"></div>
+        </div>
+        <div class="form-group"><label for="cap-note">Sumber / Keterangan</label><input id="cap-note" placeholder="${isAdd ? 'Mis. dana tambahan talangan jastip' : 'Mis. kembalikan pinjaman modal'}"></div>
+        <button type="submit" class="pill-btn primary" style="width:100%">${isAdd ? '+ Simpan Tambahan Modal' : '− Simpan Penarikan Modal'}</button>
+      </form>
+    `);
+  }
+
+  function openPlModal() {
+    openModal('Tambah Tagihan PayLater', `
+      <form id="form-pl">
+        <div class="form-group"><label for="pl-name">Nama Tagihan / Item</label><input id="pl-name" required placeholder="Mis. SPayLater Paket / Servis"></div>
+        <div class="form-row">
+          <div><label for="pl-total">Total Utang (Rp)</label><input id="pl-total" type="number" min="1" inputmode="numeric" required placeholder="150000"></div>
+          <div><label for="pl-due">Jatuh Tempo (opsional)</label><input id="pl-due" type="date"></div>
+        </div>
+        <button type="submit" class="pill-btn primary" style="width:100%">Simpan Tagihan</button>
+      </form>
+    `);
+  }
+
+  function openPayPlModal(plId) {
+    const p = state.paylaters.find(x => x.id === plId);
+    if (!p) return;
+    const paid = (p.payments || []).reduce((s, py) => s + posNum(py.amount), 0);
+    const sisa = Math.max(0, posNum(p.totalAmount) - paid);
+    openModal(`Bayar Cicilan: ${p.name}`, `
+      <form id="form-pay-pl" data-id="${escapeHtml(plId)}">
+        <div class="small muted mb-2">Sisa tagihan saat ini: <strong>${rp(sisa)}</strong></div>
+        <div class="form-row">
+          <div><label for="ppl-date">Tanggal Bayar</label><input id="ppl-date" type="date" value="${selectedDate}" required></div>
+          <div><label for="ppl-amt">Nominal (Rp)</label><input id="ppl-amt" type="number" min="1" max="${sisa}" value="${sisa}" inputmode="numeric" required></div>
+        </div>
+        <div class="form-group"><label for="ppl-note">Catatan</label><input id="ppl-note" placeholder="Mis. Cicilan 1"></div>
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" id="ppl-deduct" style="width:auto" checked>
+            <span>Potong dari Kas Kerja [D] (centang jika uangnya diambil dari dompet/ShopeePay kerja)</span>
+          </label>
+        </div>
+        <button type="submit" class="pill-btn ok" style="width:100%">Catat Pembayaran</button>
+      </form>
+    `);
+  }
+
+  function openOmModal() {
+    openModal('Catat Sesi Open Mic', `
+      <form id="form-om">
+        <div class="form-row">
+          <div><label for="om-date">Tanggal</label><input id="om-date" type="date" value="${selectedDate}" required></div>
+          <div><label for="om-dur">Durasi (detik)</label><input id="om-dur" type="number" min="0" value="300" inputmode="numeric"></div>
+        </div>
+        <div class="form-group"><label for="om-venue">Lokasi / Acara</label><input id="om-venue" required placeholder="Mis. Kafe / Acara Komunitas"></div>
+        <div class="form-row">
+          <div><label for="om-bensin">Bensin [OM] (Rp)</label><input id="om-bensin" type="number" min="0" value="0" inputmode="numeric"></div>
+          <div style="display:flex;align-items:flex-end;padding-bottom:8px">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0"><input type="checkbox" id="om-rec" style="width:auto" checked><span>Audio direkam</span></label>
+          </div>
+        </div>
+        <div class="form-group"><label for="om-notes">Catatan Evaluasi H+1</label><textarea id="om-notes" placeholder="Bit mana yang pecah, jeda mana yang terlalu cepat..."></textarea></div>
+        <button type="submit" class="pill-btn primary" style="width:100%">Simpan Sesi Open Mic</button>
+      </form>
+    `);
+  }
+
+  function openUndoModal() {
+    const stack = loadUndo();
+    openModal(`Riwayat Undo (${stack.length}/5)`, stack.length === 0
+      ? '<div class="small muted">Belum ada perubahan tersimpan untuk dibatalkan.</div>'
+      : stack.map((item, i) => `
+        <div class="list-item row-between">
+          <div>
+            <strong>${escapeHtml(item.label)}</strong>
+            <div class="small muted">${new Date(item.at).toLocaleString('id-ID')}</div>
+          </div>
+          <button class="pill-btn sm ok" data-action="restore-undo" data-idx="${i}">Pulihkan</button>
+        </div>`).join(''));
+  }
+
+  // ====== EXPORT / IMPORT ======
+  function exportJson() {
+    state.lastBackupAt = new Date().toISOString();
+    saveState();
+    const payload = { app: 'atomic_habits_sprint12', version: 3, exportedAt: state.lastBackupAt, state };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sprint12-backup-${getTodayStr()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    render();
+    showToast('Backup JSON diunduh — simpan ke Google Drive!');
+  }
+
+  function exportCsv() {
+    const header = ['Tanggal', 'Order_SF', 'Masuk_SF', 'Masuk_Jastip', 'Bensin_Narik', 'Bensin_OM', 'Pribadi', 'Setor_Tabungan', 'Arus_Kas_Riil', 'Catatan'];
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = state.cashLogs.slice().sort((a, b) => a.date.localeCompare(b.date)).map(c => {
+      const net = posNum(c.sfIncome) + posNum(c.jastipIncome) - posNum(c.bensinNarik) - posNum(c.bensinOm) - posNum(c.pribadi);
+      return [c.date, c.orders, c.sfIncome, c.jastipIncome, c.bensinNarik, c.bensinOm, c.pribadi, c.setor, net, c.note].map(esc).join(',');
+    });
+    const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sprint12-kas-${getTodayStr()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('CSV Kas berhasil diunduh');
+  }
+
+  // ====== DELEGATED EVENTS ======
+  document.addEventListener('click', (e) => {
+    const navBtn = e.target.closest('.nav-btn');
+    if (navBtn && navBtn.dataset.tab) {
+      currentTab = navBtn.dataset.tab;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    const act = el.dataset.action;
+
+    if (act === 'backdrop-close' && e.target !== el) return;
+    if (act === 'backdrop-close' || act === 'close-modal') { closeModal(); return; }
+    if (act === 'toggle-theme') {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState(); applyTheme(); showToast(`Tema: ${state.theme === 'dark' ? 'Gelap' : 'Terang'}`); return;
+    }
+    if (act === 'install-pwa') {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.finally(() => {
+          deferredInstallPrompt = null;
+          $('#btn-install')?.classList.add('hidden');
+        });
+      }
+      return;
+    }
+    if (act === 'open-woop') { openWoopModal(); return; }
+    if (act === 'copy-woop-wa') {
+      copyText([
+        'KARTU WOOP DARURAT — SPRINT 12',
+        '• Hujan deras    : Tunda jika banjir >½ ban | Neduh >10 mnt = 1 premis | Tetap setor',
+        '• Order sepi     : >15 mnt = parkir teduh & mati mesin | Bosan = minum air | Rp 1rb jgn dirapel',
+        '• Buntu 09.30    : Haram scroll | Wajib duduk 5 mnt dulu | Mentok = Shield [2] (1 kalimat)',
+        '• Pulang 01.00   : Stop jauh 00.45 | WA "SETOR __rb (pagi)" | 1 baris kas + HP jauh kasur',
+        '• Batas Shield   : Hijau 0–8 | Keras 12/mgg | Maks 2/baris | Jangan 2 hari beruntun'
+      ].join('\n'), 'Kartu WOOP disalin!');
+      return;
+    }
+    if (act === 'open-undo') { openUndoModal(); return; }
+    if (act === 'restore-undo') { restoreUndo(Number(el.dataset.idx)); return; }
+    if (act === 'shift-date') { selectedDate = addDays(selectedDate, Number(el.dataset.delta)); gridWeekStart = getMonday(selectedDate); render(); return; }
+    if (act === 'go-today') { selectedDate = getTodayStr(); gridWeekStart = getMonday(selectedDate); render(); return; }
+    if (act === 'shift-grid-week') { gridWeekStart = addDays(gridWeekStart, Number(el.dataset.delta)); render(); return; }
+
+    if (act === 'set-status') {
+      const id = el.dataset.id;
+      const st = el.dataset.st;
+      const cur = (state.dailyStatus[selectedDate] || {})[id];
+      if (st === 'shield' && cur !== 'shield') {
+        openShieldModal(id);
+        return;
+      }
+      pushUndo('Ubah status aksi');
+      if (!state.dailyStatus[selectedDate]) state.dailyStatus[selectedDate] = {};
+      if (cur === st) {
+        delete state.dailyStatus[selectedDate][id];
+        if (state.dailyWoopReason[selectedDate]) delete state.dailyWoopReason[selectedDate][id];
+      } else {
+        state.dailyStatus[selectedDate][id] = st;
+        if (st !== 'shield' && state.dailyWoopReason[selectedDate]) delete state.dailyWoopReason[selectedDate][id];
+      }
+      saveState(); render(); return;
+    }
+
+    if (act === 'cycle-grid') {
+      const id = el.dataset.id, d = el.dataset.date;
+      const order = ['', 'full', 'shield', 'miss'];
+      const cur = (state.dailyStatus[d] || {})[id] || '';
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      pushUndo('Ubah sel Grid');
+      if (!state.dailyStatus[d]) state.dailyStatus[d] = {};
+      if (!next) delete state.dailyStatus[d][id];
+      else state.dailyStatus[d][id] = next;
+      saveState(); render(); return;
+    }
+
+    if (act === 'pay-debt') {
+      const d = el.dataset.date;
+      if (state.morningDebts[d]) {
+        pushUndo('Lunasi utang setor pagi');
+        state.morningDebts[d].paid = true;
+        state.morningDebts[d].paidAt = new Date().toISOString();
+        saveState(); render(); showToast('Utang setor pagi ditandai lunas!');
+      }
+      return;
+    }
+    if (act === 'del-debt') {
+      const d = el.dataset.date;
+      pushUndo('Hapus utang setor pagi');
+      delete state.morningDebts[d];
+      saveState(); render(); return;
+    }
+
+    if (act === 'add-act') { openActionModal(null); return; }
+    if (act === 'edit-act') { openActionModal(el.dataset.id); return; }
+    if (act === 'toggle-act-active') {
+      const a = state.actions.find(x => x.id === el.dataset.id);
+      if (a) { pushUndo('Aktif/nonaktif aksi'); a.active = !a.active; saveState(); render(); }
+      return;
+    }
+    if (act === 'del-act') {
+      if (!confirm('Hapus aksi ini dari daftar?')) return;
+      pushUndo('Hapus aksi');
+      state.actions = state.actions.filter(x => x.id !== el.dataset.id);
+      saveState(); closeModal(); render(); showToast('Aksi dihapus'); return;
+    }
+
+    if (act === 'toggle-weekly-check') {
+      const wk = getMonday(selectedDate);
+      if (!state.weeklyCheckStatus[wk]) state.weeklyCheckStatus[wk] = {};
+      const cid = el.dataset.id;
+      pushUndo('Cek mingguan');
+      state.weeklyCheckStatus[wk][cid] = !state.weeklyCheckStatus[wk][cid];
+      saveState(); render(); return;
+    }
+
+    if (act === 'open-boss') { openBossModal(); return; }
+    if (act === 'apply-boss-preset') {
+      const p = BOSS_PRESETS_JAN2027[Number(el.dataset.idx)];
+      if (p) {
+        $('#bs-title').value = p.title;
+        $('#bs-crit').value = p.criteria;
+        $('#bs-max').value = p.hpMax;
+        $('#bs-done').value = 0;
+        showToast(`Preset ${p.label} dimuat — tekan Simpan!`);
+      }
+      return;
+    }
+    if (act === 'boss-hp') {
+      const wk = getMonday(selectedDate);
+      const b = state.weeklyBoss[wk];
+      if (!b) return;
+      pushUndo('Update HP Boss');
+      b.hpDone = Math.max(0, Math.min(b.hpMax || 4, (b.hpDone || 0) + Number(el.dataset.delta)));
+      saveState(); render();
+      if (b.hpDone >= b.hpMax) showToast('Boss Mingguan berhasil dikalahkan!');
+      return;
+    }
+
+    // Timer
+    if (act === 'timer-preset') {
+      timerRunning = false;
+      clearInterval(timerInterval);
+      timerRemainingSec = Number(el.dataset.sec);
+      timerLabel = el.dataset.label;
+      updateTimerDisplay(); return;
+    }
+    if (act === 'timer-toggle') {
+      if (timerRunning) {
+        timerRemainingSec = Math.max(0, Math.ceil((timerEndMs - Date.now()) / 1000));
+        timerRunning = false;
+        clearInterval(timerInterval);
+      } else {
+        if (timerRemainingSec <= 0) timerRemainingSec = 60;
+        timerEndMs = Date.now() + timerRemainingSec * 1000;
+        timerRunning = true;
+        startTimerTick();
+      }
+      updateTimerDisplay(); return;
+    }
+    if (act === 'timer-reset') {
+      timerRunning = false; clearInterval(timerInterval);
+      timerRemainingSec = timerLabel.includes('45') ? 2700 : timerLabel.includes('10') ? 600 : timerLabel.includes('5') ? 300 : 120;
+      updateTimerDisplay(); return;
+    }
+
+    // Stand-Up CRUD
+    if (act === 'edit-su') { editingStandupId = el.dataset.id; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (act === 'cancel-edit-su') { editingStandupId = null; render(); return; }
+    if (act === 'del-su') {
+      if (!confirm('Hapus materi Stand-Up ini?')) return;
+      pushUndo('Hapus materi Stand-Up');
+      state.standupNotes = state.standupNotes.filter(x => x.id !== el.dataset.id);
+      saveState(); render(); return;
+    }
+    if (act === 'open-om-modal') { openOmModal(); return; }
+    if (act === 'del-om') {
+      if (!confirm('Hapus log open mic ini?')) return;
+      pushUndo('Hapus log open mic');
+      state.openMics = state.openMics.filter(x => x.id !== el.dataset.id);
+      saveState(); render(); return;
+    }
+
+    // Kas CRUD
+    if (act === 'suggest-setor') {
+      const ord = posNum($('#c-orders')?.value);
+      if ($('#c-setor')) $('#c-setor').value = ord * 1000;
+      showToast(`Auto isi setor: ${rp(ord * 1000)}`); return;
+    }
+    if (act === 'edit-cash') { editingCashId = el.dataset.id; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (act === 'cancel-edit-cash') { editingCashId = null; render(); return; }
+    if (act === 'del-cash') {
+      if (!confirm('Hapus catatan kas ini?')) return;
+      pushUndo('Hapus catatan kas');
+      state.cashLogs = state.cashLogs.filter(x => x.id !== el.dataset.id);
+      saveState(); render(); return;
+    }
+    if (act === 'copy-alloc') {
+      const inc = posNum($('#alloc-in')?.value);
+      const txt = [
+        `ALOKASI HARIAN (${rp(inc)})`,
+        `• Cicilan Motor & Bank (35%)     : ${rp(Math.round(inc * 0.35))}`,
+        `• Kebutuhan Pokok Dapur (35%)    : ${rp(Math.round(inc * 0.35))}`,
+        `• Bensin & Kuota Ops (10%)       : ${rp(Math.round(inc * 0.10))}`,
+        `• Dana Darurat & Servis (10%)    : ${rp(Math.round(inc * 0.10))}`,
+        `• Upgrade Diri & Skill (5%)      : ${rp(Math.round(inc * 0.05))}`,
+        `• Pake Bebas (5%)                : ${rp(Math.round(inc * 0.05))}`
+      ].join('\n');
+      copyText(txt, 'Alokasi harian disalin ke clipboard!'); return;
+    }
+
+    // Modal & PayLater
+    if (act === 'save-modal-base') {
+      pushUndo('Ubah modal awal');
+      state.modalAwal = posNum($('#m-awal')?.value);
+      state.celenganAwal = posNum($('#m-cel-awal')?.value);
+      saveState(); render(); showToast('Modal awal & saldo celengan disimpan'); return;
+    }
+    if (act === 'open-cap-modal') { openCapModal(el.dataset.kind); return; }
+    if (act === 'del-cap') {
+      pushUndo('Hapus log modal');
+      if (el.dataset.kind === 'add') state.capitalAdditions = state.capitalAdditions.filter(x => x.id !== el.dataset.id);
+      else state.capitalWithdrawals = state.capitalWithdrawals.filter(x => x.id !== el.dataset.id);
+      saveState(); render(); return;
+    }
+    if (act === 'toggle-kas-mode') {
+      pushUndo('Ubah mode kas kerja');
+      state.kasMode = state.kasMode === 'manual' ? 'auto' : 'manual';
+      saveState(); render(); return;
+    }
+    if (act === 'save-fisik') {
+      pushUndo('Simpan cek fisik kas');
+      state.kasFisikTunai = posNum($('#f-tunai')?.value);
+      state.kasFisikShopee = posNum($('#f-shopee')?.value);
+      saveState(); render(); showToast('Cek fisik kas kerja disimpan'); return;
+    }
+    if (act === 'open-pl-modal') { openPlModal(); return; }
+    if (act === 'open-pay-pl') { openPayPlModal(el.dataset.id); return; }
+    if (act === 'del-pl') {
+      if (!confirm('Hapus tagihan PayLater ini beserta riwayat cicilannya?')) return;
+      pushUndo('Hapus PayLater');
+      state.paylaters = state.paylaters.filter(x => x.id !== el.dataset.id);
+      saveState(); render(); return;
+    }
+
+    // Report & Backup
+    if (act === 'copy-report') { copyText(buildReportText(reportPeriod), 'Laporan evaluasi disalin!'); return; }
+    if (act === 'export-json') { exportJson(); return; }
+    if (act === 'export-csv') { exportCsv(); return; }
+    if (act === 'trigger-import') { $('#import-json-input')?.click(); return; }
+    if (act === 'reset-all') {
+      if (!confirm('Yakin hapus SEMUA data? Pastikan sudah Ekspor JSON dulu!')) return;
+      if (!confirm('Konfirmasi terakhir: kembalikan aplikasi ke kondisi kosong?')) return;
+      pushUndo('Reset semua data');
+      const keepTheme = state.theme;
+      state = defaultState();
+      state.theme = keepTheme;
+      saveState(); render(); showToast('Data direset ke kosong'); return;
+    }
+  });
+
+  document.addEventListener('submit', (e) => {
+    const f = e.target;
+    e.preventDefault();
+
+    if (f.id === 'form-shield') {
+      const id = f.dataset.id;
+      const reason = $('#sh-reason').value;
+      const act = state.actions.find(a => a.id === id);
+      pushUndo('Aktifkan Shield WOOP');
+      if (!state.dailyStatus[selectedDate]) state.dailyStatus[selectedDate] = {};
+      if (!state.dailyWoopReason[selectedDate]) state.dailyWoopReason[selectedDate] = {};
+      state.dailyStatus[selectedDate][id] = 'shield';
+      state.dailyWoopReason[selectedDate][id] = reason;
+      if (act && act.isSetor) {
+        const amt = posNum($('#sh-debt')?.value);
+        if (amt > 0) {
+          state.morningDebts[selectedDate] = { amount: amt, actionId: id, paid: false, paidAt: null, note: reason };
+        }
+      }
+      saveState(); closeModal(); render(); showToast('Shield [2] diaktifkan!'); return;
+    }
+
+    if (f.id === 'form-action') {
+      pushUndo(editingActionId ? 'Edit aksi' : 'Tambah aksi');
+      const payload = {
+        category: $('#ac-cat').value,
+        title: $('#ac-title').value.trim(),
+        trigger: $('#ac-trig').value.trim(),
+        twoMin: $('#ac-2m').value.trim(),
+        isSetor: $('#ac-setor').checked
+      };
+      if (!payload.title) return;
+      if (editingActionId) {
+        const a = state.actions.find(x => x.id === editingActionId);
+        if (a) Object.assign(a, payload);
+      } else {
+        state.actions.push({ id: uid('act'), active: true, ...payload });
+      }
+      editingActionId = null;
+      saveState(); closeModal(); render(); showToast('Aksi tersimpan'); return;
+    }
+
+    if (f.id === 'form-boss') {
+      const wk = getMonday(selectedDate);
+      pushUndo('Simpan Boss Mingguan');
+      state.weeklyBoss[wk] = {
+        title: $('#bs-title').value.trim(),
+        criteria: $('#bs-crit').value.trim(),
+        hpMax: Math.max(1, posNum($('#bs-max').value) || 4),
+        hpDone: posNum($('#bs-done').value)
+      };
+      saveState(); closeModal(); render(); showToast('Boss Mingguan disimpan'); return;
+    }
+
+    if (f.id === 'form-standup') {
+      pushUndo(editingStandupId ? 'Edit materi Stand-Up' : 'Tambah materi Stand-Up');
+      const payload = {
+        date: $('#su-date').value || selectedDate,
+        title: $('#su-title').value.trim(),
+        angle: $('#su-angle').value.trim(),
+        status: $('#su-status').value,
+        durationSec: posNum($('#su-dur').value)
+      };
+      if (!payload.title) return;
+      if (editingStandupId) {
+        const n = state.standupNotes.find(x => x.id === editingStandupId);
+        if (n) Object.assign(n, payload);
+        editingStandupId = null;
+      } else {
+        state.standupNotes.push({ id: uid('su'), ...payload });
+      }
+      saveState(); render(); showToast('Materi Stand-Up tersimpan'); return;
+    }
+
+    if (f.id === 'form-om') {
+      pushUndo('Tambah log open mic');
+      state.openMics.push({
+        id: uid('om'),
+        date: $('#om-date').value || selectedDate,
+        venue: $('#om-venue').value.trim(),
+        durationSec: posNum($('#om-dur').value),
+        recorded: $('#om-rec').checked,
+        bensinOm: posNum($('#om-bensin').value),
+        notes: $('#om-notes').value.trim()
+      });
+      saveState(); closeModal(); render(); showToast('Open mic tersimpan!'); return;
+    }
+
+    if (f.id === 'form-cash') {
+      pushUndo(editingCashId ? 'Edit kas harian' : 'Simpan kas harian');
+      const entry = {
+        date: $('#c-date').value || selectedDate,
+        orders: posNum($('#c-orders').value),
+        sfIncome: posNum($('#c-sf').value),
+        jastipIncome: posNum($('#c-jastip').value),
+        bensinNarik: posNum($('#c-bensin').value),
+        bensinOm: posNum($('#c-om').value),
+        pribadi: posNum($('#c-pribadi').value),
+        setor: posNum($('#c-setor').value),
+        note: $('#c-note').value.trim()
+      };
+      if (editingCashId) {
+        const idx = state.cashLogs.findIndex(x => x.id === editingCashId);
+        if (idx >= 0) state.cashLogs[idx] = { id: editingCashId, ...entry };
+        editingCashId = null;
+      } else {
+        state.cashLogs.push({ id: uid('cash'), ...entry });
+      }
+      saveState(); render(); showToast('Kas harian tersimpan!'); return;
+    }
+
+    if (f.id === 'form-cap') {
+      const kind = f.dataset.kind;
+      pushUndo(kind === 'add' ? 'Tambah modal' : 'Tarik kembali modal');
+      const item = {
+        id: uid(kind === 'add' ? 'capadd' : 'capwd'),
+        date: $('#cap-date').value || selectedDate,
+        amount: posNum($('#cap-amt').value),
+        note: $('#cap-note').value.trim()
+      };
+      if (item.amount <= 0) return;
+      if (kind === 'add') state.capitalAdditions.push(item);
+      else state.capitalWithdrawals.push(item);
+      saveState(); closeModal(); render(); showToast(kind === 'add' ? 'Tambahan modal tercatat' : 'Penarikan modal tercatat'); return;
+    }
+
+    if (f.id === 'form-pl') {
+      pushUndo('Tambah tagihan PayLater');
+      state.paylaters.push({
+        id: uid('pl'),
+        name: $('#pl-name').value.trim(),
+        totalAmount: posNum($('#pl-total').value),
+        dueDate: $('#pl-due').value || '',
+        payments: []
+      });
+      saveState(); closeModal(); render(); showToast('Tagihan PayLater disimpan'); return;
+    }
+
+    if (f.id === 'form-pay-pl') {
+      const p = state.paylaters.find(x => x.id === f.dataset.id);
+      if (!p) return;
+      const amt = posNum($('#ppl-amt').value);
+      if (amt <= 0) return;
+      pushUndo('Bayar cicilan PayLater');
+      if (!Array.isArray(p.payments)) p.payments = [];
+      p.payments.push({
+        id: uid('pay'),
+        date: $('#ppl-date').value || selectedDate,
+        amount: amt,
+        note: $('#ppl-note').value.trim(),
+        deductKas: $('#ppl-deduct').checked
+      });
+      saveState(); closeModal(); render(); showToast('Cicilan tercatat!'); return;
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    const id = e.target.id;
+    if (['c-sf', 'c-jastip', 'c-bensin', 'c-pribadi', 'c-om'].includes(id)) updateTierLivePreview();
+    if (id === 'alloc-in') updateAllocCalc();
+    if (id === 'su-search') { standupSearch = e.target.value; render(); $('#su-search')?.focus(); }
+  });
+
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'su-filter') { standupFilter = e.target.value; render(); }
+    if (e.target.id === 'report-period') { reportPeriod = e.target.value; render(); }
+    if (e.target.id === 'import-json-input') {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          const candidate = parsed && parsed.state ? parsed.state : parsed;
+          if (!candidate || typeof candidate !== 'object') throw new Error('Format JSON tidak dikenali');
+          pushUndo('Sebelum impor JSON');
+          state = migrateState(candidate);
+          saveState();
+          applyTheme();
+          render();
+          showToast('Data JSON berhasil dipulihkan!');
+        } catch (err) {
+          showToast('Gagal impor JSON: format file tidak valid');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+  });
+
+  // ====== PWA STATUS & SERVICE WORKER ======
+  function setPwaStatus(cls, text) {
+    const dot = $('#pwa-dot');
+    const txt = $('#pwa-status-text');
+    if (dot) dot.className = 'status-dot ' + cls;
+    if (txt) txt.textContent = text;
+  }
+  function initPwa() {
+    const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!isSecure) {
+      setPwaStatus('', 'Lokal (non-HTTPS)');
+      return;
+    }
+    const updateNet = () => {
+      setPwaStatus(navigator.onLine ? 'ok' : 'ok', navigator.onLine ? 'Offline Siap' : 'Mode Offline');
+    };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .then(() => { updateNet(); })
+        .catch(() => setPwaStatus('err', 'SW gagal'));
+    } else {
+      setPwaStatus('ok', navigator.onLine ? 'Online' : 'Offline');
+    }
+    window.addEventListener('online', updateNet);
+    window.addEventListener('offline', updateNet);
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      $('#btn-install')?.classList.remove('hidden');
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      $('#btn-install')?.classList.add('hidden');
+      showToast('Sprint 12 terpasang di layar utama!');
+    });
+  }
+
+  // Boot
+  applyTheme();
+  render();
+  initPwa();
+  // Ensure alloc calc populates when user opens details
+  document.addEventListener('toggle', (e) => {
+    if (e.target.matches('details.acc') && e.target.open && $('#alloc-out')) updateAllocCalc();
+  }, true);
+})();
+</script>
+</body>
+</html>
